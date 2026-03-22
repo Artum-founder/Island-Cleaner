@@ -43,6 +43,8 @@ router.get("/users/me", async (req, res): Promise<void> => {
     streakDays: user.streak_days,
     teamId: user.team_id,
     teamName: user.team_name,
+    homeLat: user.home_lat ? Number(user.home_lat) : null,
+    homeLng: user.home_lng ? Number(user.home_lng) : null,
     createdAt: user.created_at,
   }));
 });
@@ -60,8 +62,10 @@ router.patch("/users/me", async (req, res): Promise<void> => {
   const updates: any = {};
   if (parsed.data.username !== undefined) updates.username = parsed.data.username;
   if (parsed.data.displayName !== undefined) updates.displayName = parsed.data.displayName;
+  if ((parsed.data as any).homeLat !== undefined) updates.homeLat = (parsed.data as any).homeLat;
+  if ((parsed.data as any).homeLng !== undefined) updates.homeLng = (parsed.data as any).homeLng;
 
-  const [updated] = await db.update(usersTable).set(updates).where(eq(usersTable.id, req.user.id)).returning();
+  await db.update(usersTable).set(updates).where(eq(usersTable.id, req.user.id));
   const user = await getUserWithTeam(req.user.id);
   res.json(GetMyProfileResponse.parse({
     id: user.id,
@@ -75,6 +79,8 @@ router.patch("/users/me", async (req, res): Promise<void> => {
     streakDays: user.streak_days,
     teamId: user.team_id,
     teamName: user.team_name,
+    homeLat: user.home_lat ? Number(user.home_lat) : null,
+    homeLng: user.home_lng ? Number(user.home_lng) : null,
     createdAt: user.created_at,
   }));
 });

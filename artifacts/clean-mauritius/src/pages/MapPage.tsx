@@ -1,124 +1,235 @@
-import React, { useEffect } from "react";
-import { MapContainer, TileLayer, Marker, Popup, ZoomControl } from "react-leaflet";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  MapContainer,
+  TileLayer,
+  Marker,
+  Popup,
+  ZoomControl,
+  useMapEvents,
+  useMap,
+} from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useListTrashSpots } from "@workspace/api-client-react";
+import { useListTrashSpots, useGetMyProfile } from "@workspace/api-client-react";
 import { Link } from "wouter";
-import { PlusCircle, Navigation } from "lucide-react";
-import { getImageUrl } from "@/lib/utils";
+import { PlusCircle, Navigation, Filter } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
-// Setup custom Leaflet icons
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 
+const MAURITIUS_CENTER: [number, number] = [-20.25, 57.55];
+
 const getMarkerIcon = (severity: string, status: string) => {
-  let color = '#f59e0b'; // Medium - Orange
-  let scale = 1;
-  let pulse = false;
-  
-  if (status === 'cleaned') {
-    color = '#10b981'; // Green
-    scale = 0.8;
-  } else if (severity === 'high') {
-    color = '#ef4444'; // Red
-    scale = 1.2;
-    pulse = true;
+  let color = "#f59e0b";
+  let size = 22;
+
+  if (status === "cleaned") {
+    color = "#10b981";
+    size = 18;
+  } else if (severity === "high") {
+    color = "#ef4444";
+    size = 28;
+  } else if (severity === "low") {
+    color = "#22c55e";
+    size = 18;
   }
 
   const html = `
     <div style="
-      background-color: ${color}; 
-      width: ${24 * scale}px; 
-      height: ${24 * scale}px; 
-      border-radius: 50%; 
-      border: 3px solid white; 
-      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+      background-color: ${color};
+      width: ${size}px;
+      height: ${size}px;
+      border-radius: 50%;
+      border: 3px solid white;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
       transform: translate(-50%, -50%);
-      ${pulse ? 'animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;' : ''}
     "></div>
   `;
 
   return L.divIcon({
-    className: 'custom-leaflet-marker bg-transparent border-0',
+    className: "custom-leaflet-marker bg-transparent border-0",
     html,
-    iconSize: [0, 0], // CSS handles positioning
+    iconSize: [0, 0],
   });
 };
 
+function MapCenter({ lat, lng }: { lat: number; lng: number }) {
+  const map = useMap();
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) {
+      map.setView([lat, lng], 13, { animate: true });
+      moved.current = true;
+    }
+  }, [lat, lng, map]);
+  return null;
+}
+
+function BoundsTracker({
+  onChange,
+}: {
+  onChange: (bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number }) => void;
+}) {
+  useMapEvents({
+    moveend(e) {
+      const b = e.target.getBounds();
+      onChange({
+        minLat: b.getSouth(),
+        maxLat: b.getNorth(),
+        minLng: b.getWest(),
+        maxLng: b.getEast(),
+      });
+    },
+    zoomend(e) {
+      const b = e.target.getBounds();
+      onChange({
+        minLat: b.getSouth(),
+        maxLat: b.getNorth(),
+        minLng: b.getWest(),
+        maxLng: b.getEast(),
+      });
+    },
+  });
+  return null;
+}
+
+type StatusFilter = "all" | "active" | "cleaned";
+
 export default function MapPage() {
+  const { data: profile } = useGetMyProfile();
+  const [filter, setFilter] = useState<StatusFilter>("all");
+  const [showFilter, setShowFilter] = useState(false);
   const { data: spots, isLoading } = useListTrashSpots();
-  // Mauritius rough center bounds
-  const center: [number, number] = [-20.25, 57.55];
+
+  const homeLat = profile?.homeLat ?? null;
+  const homeLng = profile?.homeLng ?? null;
+
+  const visibleSpots = spots?.filter((s) => {
+    if (filter === "active") return s.status !== "cleaned";
+    if (filter === "cleaned") return s.status === "cleaned";
+    return true;
+  });
+
+  const activeCount = spots?.filter((s) => s.status !== "cleaned").length ?? 0;
 
   return (
     <div className="relative w-full h-full bg-slate-100 flex flex-col">
       {/* Floating Header */}
-      <div className="absolute top-4 left-4 right-4 z-[400] md:left-8 md:top-8 md:max-w-md pointer-events-none">
-        <div className="bg-card/90 backdrop-blur-md p-4 rounded-2xl shadow-lg border border-white/50 flex items-center justify-between pointer-events-auto">
+      <div className="absolute top-4 left-4 right-4 z-[400] pointer-events-none">
+        <div className="bg-card/90 backdrop-blur-md p-3 md:p-4 rounded-2xl shadow-lg border border-white/50 flex items-center justify-between pointer-events-auto gap-3">
           <div>
-            <h2 className="font-bold text-lg">Active Zones</h2>
-            <p className="text-sm text-muted-foreground">
-              {isLoading ? "Loading spots..." : `${spots?.filter(s => s.status !== 'cleaned').length || 0} spots need cleaning`}
+            <h2 className="font-bold text-base md:text-lg leading-tight">Active Zones</h2>
+            <p className="text-xs md:text-sm text-muted-foreground">
+              {isLoading ? "Loading spots…" : `${activeCount} spot${activeCount !== 1 ? "s" : ""} need cleaning`}
             </p>
           </div>
-          <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary">
-            <Navigation size={20} />
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <button
+                onClick={() => setShowFilter((v) => !v)}
+                className="w-9 h-9 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <Filter size={16} />
+              </button>
+              {showFilter && (
+                <div className="absolute right-0 top-11 bg-card border border-border rounded-xl shadow-xl p-2 w-40 z-10 space-y-1">
+                  {(["all", "active", "cleaned"] as StatusFilter[]).map((f) => (
+                    <button
+                      key={f}
+                      onClick={() => { setFilter(f); setShowFilter(false); }}
+                      className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors capitalize ${
+                        filter === f ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                      }`}
+                    >
+                      {f === "all" ? "All Spots" : f === "active" ? "Needs Cleaning" : "Cleaned ✓"}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center text-primary">
+              <Navigation size={18} />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Main Map */}
+      {/* Legend */}
+      <div className="absolute top-[88px] left-4 z-[400] pointer-events-none">
+        <div className="bg-card/85 backdrop-blur-md px-3 py-2 rounded-xl shadow-md border border-white/40 flex items-center gap-3 text-xs font-semibold text-muted-foreground pointer-events-none">
+          <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-full bg-red-500 border-2 border-white shadow" /> High</span>
+          <span className="flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white shadow" /> Medium</span>
+          <span className="flex items-center gap-1.5"><span className="inline-block w-2 h-2 rounded-full bg-green-400 border-2 border-white shadow" /> Low</span>
+          <span className="flex items-center gap-1.5"><span className="inline-block w-2 h-2 rounded-full bg-emerald-500 border-2 border-white shadow" /> Done</span>
+        </div>
+      </div>
+
+      {/* Map */}
       <div className="flex-1 w-full relative z-0">
-        <MapContainer 
-          center={center} 
-          zoom={10.5} 
-          className="w-full h-full" 
+        <MapContainer
+          center={MAURITIUS_CENTER}
+          zoom={11}
+          className="w-full h-full"
           zoomControl={false}
-          maxBounds={[[-19.8, 57.1], [-20.6, 58.0]]}
-          minZoom={10}
+          minZoom={9}
+          maxZoom={18}
         >
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
           />
           <ZoomControl position="bottomleft" />
-          
-          {spots?.map(spot => (
-            <Marker 
-              key={spot.id} 
-              position={[spot.latitude, spot.longitude]} 
+          <BoundsTracker onChange={() => {}} />
+
+          {homeLat && homeLng && (
+            <MapCenter lat={homeLat} lng={homeLng} />
+          )}
+
+          {visibleSpots?.map((spot) => (
+            <Marker
+              key={spot.id}
+              position={[spot.latitude, spot.longitude]}
               icon={getMarkerIcon(spot.severity, spot.status)}
             >
-              <Popup>
-                <div className="p-0 -m-1">
-                  <div className="relative h-40 w-full rounded-t-xl overflow-hidden">
-                    <img 
-                      src={getImageUrl(spot.imageBeforeUrl)} 
-                      className="w-full h-full object-cover" 
-                      alt="Trash spot"
-                    />
-                    <div className="absolute top-2 right-2 bg-black/60 backdrop-blur text-white text-xs font-bold px-2 py-1 rounded-lg uppercase tracking-wider">
-                      {spot.severity}
+              <Popup maxWidth={280} className="clean-popup">
+                <div className="font-sans">
+                  <div className="flex items-start justify-between gap-2 mb-2">
+                    <div>
+                      <p className="font-bold text-base leading-tight">{spot.title || "Reported Trash"}</p>
+                      <span
+                        className={`inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wide ${
+                          spot.status === "cleaned"
+                            ? "bg-green-100 text-green-700"
+                            : spot.severity === "high"
+                            ? "bg-red-100 text-red-700"
+                            : spot.severity === "medium"
+                            ? "bg-orange-100 text-orange-700"
+                            : "bg-green-50 text-green-600"
+                        }`}
+                      >
+                        {spot.status === "cleaned" ? "✓ Cleaned" : spot.severity}
+                      </span>
+                    </div>
+                    <div className="shrink-0 bg-primary/10 text-primary font-black text-sm px-2 py-1 rounded-xl whitespace-nowrap">
+                      +{spot.xpReward ?? 150} XP
                     </div>
                   </div>
-                  <div className="p-4">
-                    <h3 className="font-display font-bold text-lg mb-1">{spot.title || "Reported Trash"}</h3>
-                    <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                      {spot.description || "Help keep our island beautiful by cleaning this up!"}
-                    </p>
-                    
-                    {spot.status !== 'cleaned' ? (
-                      <Link href={`/cleanup/${spot.id}`}>
-                        <Button className="w-full shadow-none" size="sm">
-                          Clean This Up! (+{spot.xpReward || 150} XP)
-                        </Button>
-                      </Link>
-                    ) : (
-                      <div className="w-full py-2 bg-green-100 text-green-800 text-center font-bold text-sm rounded-xl border border-green-200">
-                        ✨ Already Cleaned!
-                      </div>
-                    )}
-                  </div>
+
+                  {spot.description && (
+                    <p className="text-xs text-gray-500 mb-3 leading-relaxed">{spot.description}</p>
+                  )}
+
+                  {spot.status !== "cleaned" ? (
+                    <Link href={`/cleanup/${spot.id}`}>
+                      <Button className="w-full shadow-none" size="sm">
+                        Clean This Up!
+                      </Button>
+                    </Link>
+                  ) : (
+                    <div className="w-full py-1.5 bg-green-50 text-green-700 text-center font-bold text-xs rounded-xl border border-green-200">
+                      ✨ Already Cleaned — Great Work!
+                    </div>
+                  )}
                 </div>
               </Popup>
             </Marker>
@@ -126,8 +237,8 @@ export default function MapPage() {
         </MapContainer>
       </div>
 
-      {/* Floating Action Button */}
-      <div className="absolute bottom-6 right-6 z-[400] md:bottom-10 md:right-10 pointer-events-auto">
+      {/* Report FAB */}
+      <div className="absolute bottom-6 right-6 z-[400] md:bottom-10 md:right-10">
         <Link href="/report">
           <button className="group flex items-center justify-center w-16 h-16 bg-primary text-primary-foreground rounded-full shadow-[0_10px_25px_rgba(34,197,94,0.6)] hover:scale-105 active:scale-95 transition-all duration-300">
             <PlusCircle size={32} className="group-hover:rotate-90 transition-transform duration-300" />

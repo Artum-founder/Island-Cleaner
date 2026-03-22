@@ -11,6 +11,7 @@ import CleanupPage from "@/pages/CleanupPage";
 import ProfilePage from "@/pages/ProfilePage";
 import LeaderboardPage from "@/pages/LeaderboardPage";
 import TeamsPage from "@/pages/TeamsPage";
+import AboutPage from "@/pages/AboutPage";
 import NotFound from "@/pages/not-found";
 
 import { Layout } from "@/components/Layout";
@@ -21,7 +22,7 @@ const queryClient = new QueryClient();
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
-  
+
   if (isLoading) {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-background">
@@ -29,19 +30,32 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  
+
   if (!isAuthenticated) {
     window.location.href = import.meta.env.BASE_URL;
     return null;
   }
-  
+
   return <Layout>{children}</Layout>;
+}
+
+function AboutLayout() {
+  const { isAuthenticated } = useAuth();
+  if (isAuthenticated) {
+    return (
+      <Layout>
+        <AboutPage />
+      </Layout>
+    );
+  }
+  return <AboutPage />;
 }
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/about" component={AboutLayout} />
       <Route path="/map">
         <ProtectedRoute><MapPage /></ProtectedRoute>
       </Route>
