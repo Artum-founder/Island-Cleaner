@@ -1,15 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Clean Mauritius API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: Auth
+    description: Browser and mobile authentication endpoints.
+  - name: Storage
+    description: Object storage upload and serving endpoints.
+  - name: Users
+    description: User profile and gamification.
+  - name: TrashSpots
+    description: Trash spot reporting and management.
+  - name: Cleanups
+    description: Cleanup reports and verification.
+  - name: Leaderboard
+    description: Leaderboards and rankings.
+  - name: Teams
+    description: Teams, schools, and group management.
 paths:
   /healthz:
     get:
@@ -24,7 +37,610 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '200':
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the OIDC authorization endpoint.
+  /callback:
+    get:
+      tags: [Auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+      responses:
+        '302':
+          description: Redirect to the returnTo path on success.
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '302':
+          description: Redirect to the OIDC provider logout URL.
+  /mobile-auth/token-exchange:
+    post:
+      tags: [Auth]
+      operationId: exchangeMobileAuthorizationCode
+      summary: Exchange a mobile OIDC code for a session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileTokenExchangeRequest'
+      responses:
+        '200':
+          description: Session created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileTokenExchangeSuccess'
+        '400':
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Token did not contain usable claims.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Token exchange failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /mobile-auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutMobileSession
+      summary: Delete a mobile session token
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+      responses:
+        '200':
+          description: Logout processed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutSuccess'
+
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Failed to generate upload URL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /storage/public-objects/{filePath}:
+    get:
+      tags: [Storage]
+      operationId: getPublicObject
+      summary: Serve a public asset
+      parameters:
+        - name: filePath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content streamed.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: File not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve a private object entity
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content streamed.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Object not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /users/me:
+    get:
+      tags: [Users]
+      operationId: getMyProfile
+      summary: Get current user's profile with XP and stats
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+    patch:
+      tags: [Users]
+      operationId: updateMyProfile
+      summary: Update current user's display name or username
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileBody'
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /users/{userId}:
+    get:
+      tags: [Users]
+      operationId: getUserProfile
+      summary: Get a public user profile
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /users/me/achievements:
+    get:
+      tags: [Users]
+      operationId: getMyAchievements
+      summary: Get current user's badges and achievements
+      responses:
+        '200':
+          description: List of achievements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Achievement'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /trash-spots:
+    get:
+      tags: [TrashSpots]
+      operationId: listTrashSpots
+      summary: List all trash spots (optionally filtered by bounds)
+      parameters:
+        - name: minLat
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: maxLat
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: minLng
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: maxLng
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, in_progress, cleaned]
+      responses:
+        '200':
+          description: List of trash spots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrashSpot'
+    post:
+      tags: [TrashSpots]
+      operationId: reportTrashSpot
+      summary: Report a new trash spot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportTrashSpotBody'
+      responses:
+        '201':
+          description: Trash spot created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrashSpot'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /trash-spots/{spotId}:
+    get:
+      tags: [TrashSpots]
+      operationId: getTrashSpot
+      summary: Get a specific trash spot with details
+      parameters:
+        - name: spotId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Trash spot details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrashSpotDetail'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /trash-spots/{spotId}/vote:
+    post:
+      tags: [TrashSpots]
+      operationId: voteOnSpot
+      summary: Vote to confirm or dispute a trash report
+      parameters:
+        - name: spotId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoteBody'
+      responses:
+        '200':
+          description: Vote recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrashSpot'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /cleanups:
+    post:
+      tags: [Cleanups]
+      operationId: submitCleanup
+      summary: Submit a cleanup report for a trash spot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitCleanupBody'
+      responses:
+        '201':
+          description: Cleanup submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CleanupReport'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /cleanups/{cleanupId}/verify:
+    post:
+      tags: [Cleanups]
+      operationId: verifyCleanup
+      summary: Community vote to verify a cleanup
+      parameters:
+        - name: cleanupId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoteBody'
+      responses:
+        '200':
+          description: Verification vote recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CleanupReport'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /leaderboard:
+    get:
+      tags: [Leaderboard]
+      operationId: getLeaderboard
+      summary: Get global or team leaderboard
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [global, team]
+        - name: teamId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Leaderboard entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaderboardEntry'
+
+  /teams:
+    get:
+      tags: [Teams]
+      operationId: listTeams
+      summary: List all teams/schools
+      responses:
+        '200':
+          description: List of teams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Team'
+    post:
+      tags: [Teams]
+      operationId: createTeam
+      summary: Create a new team or school group
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTeamBody'
+      responses:
+        '201':
+          description: Team created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /teams/{teamId}/join:
+    post:
+      tags: [Teams]
+      operationId: joinTeam
+      summary: Join a team
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Joined team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /teams/{teamId}/leave:
+    post:
+      tags: [Teams]
+      operationId: leaveTeam
+      summary: Leave a team
+      parameters:
+        - name: teamId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Left team
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutSuccess'
+        '401':
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
 components:
+  parameters:
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      description: Opaque session token — Bearer <sid>.
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      description: Browser session cookie.
+      schema:
+        type: string
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +650,314 @@ components:
       required:
         - status
 
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+          format: email
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/AuthUser'
+            - type: 'null'
+    MobileTokenExchangeRequest:
+      type: object
+      required: [code, code_verifier, redirect_uri, state]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        code_verifier:
+          type: string
+          minLength: 1
+        redirect_uri:
+          type: string
+          minLength: 1
+          format: uri
+        state:
+          type: string
+          minLength: 1
+        nonce:
+          type: string
+          minLength: 1
+    MobileTokenExchangeSuccess:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    LogoutSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          const: true
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        size:
+          type: integer
+          minimum: 1
+        contentType:
+          type: string
+          minLength: 1
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+          format: uri
+        objectPath:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/UploadUrlRequest'
+
+    UserProfile:
+      type: object
+      required: [id, username, xp, level, totalCleanups, totalReports, streakDays, teamId, teamName, createdAt]
+      properties:
+        id:
+          type: string
+        username:
+          type: [string, 'null']
+        displayName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+        xp:
+          type: integer
+        level:
+          type: integer
+        totalCleanups:
+          type: integer
+        totalReports:
+          type: integer
+        streakDays:
+          type: integer
+        teamId:
+          type: ["integer", "null"]
+        teamName:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+    UpdateProfileBody:
+      type: object
+      properties:
+        username:
+          type: string
+        displayName:
+          type: string
+    Achievement:
+      type: object
+      required: [id, key, name, description, iconEmoji, earnedAt]
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        iconEmoji:
+          type: string
+        earnedAt:
+          type: string
+          format: date-time
+
+    TrashSpot:
+      type: object
+      required: [id, latitude, longitude, severity, status, imageBeforeUrl, confirmCount, reportedBy, createdAt]
+      properties:
+        id:
+          type: integer
+        latitude:
+          type: number
+        longitude:
+          type: number
+        severity:
+          type: string
+          enum: [low, medium, high]
+        status:
+          type: string
+          enum: [active, in_progress, cleaned]
+        imageBeforeUrl:
+          type: string
+        title:
+          type: [string, 'null']
+        description:
+          type: [string, 'null']
+        confirmCount:
+          type: integer
+        reportedBy:
+          type: string
+        xpReward:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    TrashSpotDetail:
+      type: object
+      required: [id, latitude, longitude, severity, status, imageBeforeUrl, confirmCount, reportedBy, createdAt, cleanups]
+      properties:
+        id:
+          type: integer
+        latitude:
+          type: number
+        longitude:
+          type: number
+        severity:
+          type: string
+          enum: [low, medium, high]
+        status:
+          type: string
+          enum: [active, in_progress, cleaned]
+        imageBeforeUrl:
+          type: string
+        title:
+          type: [string, 'null']
+        description:
+          type: [string, 'null']
+        confirmCount:
+          type: integer
+        reportedBy:
+          type: string
+        xpReward:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        cleanups:
+          type: array
+          items:
+            $ref: '#/components/schemas/CleanupReport'
+    ReportTrashSpotBody:
+      type: object
+      required: [latitude, longitude, severity, imageObjectPath]
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+        severity:
+          type: string
+          enum: [low, medium, high]
+        imageObjectPath:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+    VoteBody:
+      type: object
+      required: [vote]
+      properties:
+        vote:
+          type: string
+          enum: [confirm, dispute]
+
+    CleanupReport:
+      type: object
+      required: [id, spotId, imageAfterUrl, verificationCount, verified, userId, createdAt]
+      properties:
+        id:
+          type: integer
+        spotId:
+          type: integer
+        imageAfterUrl:
+          type: string
+        verificationCount:
+          type: integer
+        verified:
+          type: boolean
+        userId:
+          type: string
+        xpAwarded:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    SubmitCleanupBody:
+      type: object
+      required: [spotId, imageObjectPath]
+      properties:
+        spotId:
+          type: integer
+        imageObjectPath:
+          type: string
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, userId, username, xp, level, totalCleanups]
+      properties:
+        rank:
+          type: integer
+        userId:
+          type: string
+        username:
+          type: [string, 'null']
+        displayName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+        xp:
+          type: integer
+        level:
+          type: integer
+        totalCleanups:
+          type: integer
+        teamName:
+          type: [string, 'null']
+
+    Team:
+      type: object
+      required: [id, name, memberCount, totalXp, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: [string, 'null']
+        memberCount:
+          type: integer
+        totalXp:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+    CreateTeamBody:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        description:
+          type: string

@@ -1,8 +1,8 @@
-# Workspace
+# Clean Mauritius — Gamified Trash Cleanup App
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+A gamified web application for tracking and cleaning trash across Mauritius island. Users report trash spots with photos and GPS, clean them up, earn XP and badges, and compete on leaderboards.
 
 ## Stack
 
@@ -14,83 +14,98 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Build**: esbuild (ESM bundle)
+- **Auth**: Replit Auth (OpenID Connect with PKCE)
+- **Storage**: Google Cloud Storage (via Replit Object Storage)
+- **Frontend**: React + Vite, Tailwind CSS, shadcn/ui
+- **Map**: react-leaflet + OpenStreetMap (free, no API key)
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
+├── artifacts/
+│   ├── api-server/         # Express API server
+│   └── clean-mauritius/    # React + Vite web app (mobile-first PWA)
+├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+│   ├── db/                 # Drizzle ORM schema + DB connection
+│   ├── replit-auth-web/    # Browser auth hook (useAuth)
+│   └── object-storage-web/ # File upload utilities
+└── scripts/                # Utility scripts
 ```
 
-## TypeScript & Composite Projects
+## Features
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+### Gamification
+- XP system: +25 XP for reporting, +50-300 XP for cleanups based on severity
+- Level progression: Level = 1 + sqrt(XP/100)
+- 10 achievements/badges (First Responder, City Guardian, Island Hero, etc.)
+- Daily streaks
+- Global and team leaderboards
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+### Map
+- Interactive Leaflet map of Mauritius
+- Color-coded pins: red (high severity), orange (medium), green (cleaned)
+- Tap pin to see details, before photo, XP reward, distance
+- Filter by status
 
-## Root Scripts
+### Trash Reporting
+- GPS auto-capture via browser geolocation
+- Photo upload via presigned GCS URLs
+- Severity levels: low/medium/high
+- Community vote confirmation system
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+### Cleanup & Verification
+- Submit after-photo for cleanup
+- Community upvote verification (3 votes = verified)
+- XP awarded on verification (2x bonus for first cleaner)
 
-## Packages
+### Social
+- Public user profiles
+- Teams/schools with group leaderboards
+- Join/leave teams
 
-### `artifacts/api-server` (`@workspace/api-server`)
+## Database Schema
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+### Tables
+- `sessions` — Replit Auth sessions (required)
+- `users` — User profiles with XP, level, streak, team
+- `achievements` — Badge definitions
+- `user_achievements` — User-earned badges
+- `trash_spots` — GPS-tagged trash locations with photos
+- `trash_spot_votes` — Community confirmations
+- `cleanup_reports` — After-photo cleanup submissions
+- `cleanup_votes` — Community cleanup verifications
+- `teams` — Groups/schools
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+## API Routes
 
-### `lib/db` (`@workspace/db`)
+- `GET /api/auth/user` — Current user auth state
+- `GET /api/users/me` — Current user profile with XP/level
+- `PATCH /api/users/me` — Update username/display name
+- `GET /api/users/me/achievements` — User badges
+- `GET /api/trash-spots` — List spots (filterable by bounds/status)
+- `POST /api/trash-spots` — Report new trash spot
+- `GET /api/trash-spots/:id` — Spot detail with cleanups
+- `POST /api/trash-spots/:id/vote` — Confirm/dispute a spot
+- `POST /api/cleanups` — Submit cleanup report
+- `POST /api/cleanups/:id/verify` — Vote to verify cleanup
+- `GET /api/leaderboard` — Global or team leaderboard
+- `GET /api/teams` — List teams
+- `POST /api/teams` — Create team
+- `POST /api/teams/:id/join` — Join team
+- `POST /api/teams/:id/leave` — Leave team
+- `POST /api/storage/uploads/request-url` — Get presigned upload URL
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
+## Gamification Logic
 
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
-
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
-
-### `lib/api-spec` (`@workspace/api-spec`)
-
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
-
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
-
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
-
-### `lib/api-zod` (`@workspace/api-zod`)
-
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
-
-### `lib/api-client-react` (`@workspace/api-client-react`)
-
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
-
-### `scripts` (`@workspace/scripts`)
-
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+XP per action:
+- Report trash: +25 XP
+- Cleanup verified (low): +50 XP
+- Cleanup verified (medium): +150 XP
+- Cleanup verified (high): +300 XP
+- First cleaner bonus: 2x XP
+- Achievement unlocks: 100–2000 XP depending on achievement
