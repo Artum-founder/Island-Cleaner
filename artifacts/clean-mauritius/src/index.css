@@ -47,40 +47,29 @@
   * {
     @apply border-border;
   }
-  html, body, #root {
+
+  /*
+   * DO NOT set overflow:hidden on html/body — it blocks iOS Safari touch-scroll
+   * events inside child containers. Let the app div handle viewport clamping.
+   */
+  html {
     height: 100%;
-    height: 100dvh;
-    overflow: hidden;
   }
   body {
-    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden selection:bg-primary/30 selection:text-primary-foreground;
+    height: 100%;
+    /* Prevent outer-page rubber-band bounce while allowing inner scrollers to work */
     overscroll-behavior: none;
-    -webkit-overflow-scrolling: touch;
+    @apply bg-background text-foreground font-sans antialiased overflow-x-hidden
+           selection:bg-primary/30 selection:text-primary-foreground;
   }
+  #root {
+    height: 100%;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     @apply font-bold tracking-tight;
   }
-  /* Prevent iOS overscroll bounce on the root — individual scroll containers opt back in */
-  #root {
-    overscroll-behavior-y: none;
-  }
-}
-
-/* Safe area utilities */
-.pb-safe {
-  padding-bottom: env(safe-area-inset-bottom);
-}
-.pt-safe {
-  padding-top: env(safe-area-inset-top);
-}
-
-/* Scrollable page containers */
-.page-scroll {
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
 }
 
 /* Leaflet Overrides */
@@ -107,10 +96,5 @@
 }
 
 /* Hide scrollbar utility */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
