@@ -14,8 +14,92 @@ import { useListTrashSpots, useGetMyProfile } from "@workspace/api-client-react"
 import { useAuth } from "@workspace/replit-auth-web";
 import { useDemo } from "@/contexts/DemoContext";
 import { Link } from "wouter";
-import { PlusCircle, Navigation, Filter, FlaskConical, LocateFixed } from "lucide-react";
+import { PlusCircle, Filter, FlaskConical, LocateFixed, MapPin, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+
+// ── Platform detection ─────────────────────────────────────────────────────
+function detectPlatform(): "ios" | "android" | "desktop" {
+  const ua = navigator.userAgent;
+  if (/iPad|iPhone|iPod/.test(ua)) return "ios";
+  if (/Android/.test(ua)) return "android";
+  return "desktop";
+}
+
+// ── Location permission denied bottom sheet ────────────────────────────────
+function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDismiss: () => void }) {
+  const platform = detectPlatform();
+
+  const steps: { title: string; steps: string[] } = platform === "ios"
+    ? {
+        title: "Enable Location on iPhone / iPad",
+        steps: [
+          "Open the Settings app",
+          "Tap Privacy & Security",
+          "Tap Location Services",
+          "Scroll down and tap Safari (or your browser)",
+          'Choose "While Using the App"',
+          'Come back here and tap "Try Again" below',
+        ],
+      }
+    : platform === "android"
+    ? {
+        title: "Enable Location on Android",
+        steps: [
+          "Tap the lock icon (🔒) or info icon (ℹ) in the address bar",
+          "Tap Permissions → Location",
+          'Select "Allow" or "Allow while using the app"',
+          'Tap "Try Again" below',
+        ],
+      }
+    : {
+        title: "Enable Location in Your Browser",
+        steps: [
+          "Click the lock icon 🔒 in the address bar",
+          "Click Site Settings or Permissions",
+          'Set Location to "Allow"',
+          'Click "Try Again" below',
+        ],
+      };
+
+  return (
+    <div className="absolute bottom-0 left-0 right-0 z-[500] animate-slide-up">
+      <div className="bg-card border-t border-border rounded-t-2xl shadow-2xl px-5 pt-5 pb-6"
+           style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}>
+        {/* Handle + dismiss */}
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+              <MapPin size={18} className="text-orange-500" />
+            </div>
+            <div>
+              <p className="font-bold text-sm leading-tight">{steps.title}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Location access was blocked</p>
+            </div>
+          </div>
+          <button onClick={onDismiss} className="w-7 h-7 rounded-full bg-muted flex items-center justify-center shrink-0 ml-2">
+            <X size={14} />
+          </button>
+        </div>
+
+        {/* Steps */}
+        <ol className="space-y-2 mb-5">
+          {steps.steps.map((step, i) => (
+            <li key={i} className="flex items-start gap-2.5 text-sm">
+              <span className="shrink-0 w-5 h-5 rounded-full bg-primary/15 text-primary font-bold text-xs flex items-center justify-center mt-0.5">
+                {i + 1}
+              </span>
+              <span className="text-foreground/80 leading-snug">{step}</span>
+            </li>
+          ))}
+        </ol>
+
+        <Button onClick={onRetry} className="w-full">
+          Try Again
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 
@@ -111,8 +195,11 @@ export default function MapPage() {
   const [showFilter, setShowFilter] = useState(false);
 
   const [gpsLocation, setGpsLocation] = useState<[number, number] | null>(null);
-  const [gpsError, setGpsError] = useState(false);
+  // 'unknown' = not yet queried, 'prompt' = will ask, 'granted' = allowed, 'denied' = blocked
+  const [gpsPermission, setGpsPermission] = useState<"unknown" | "prompt" | "granted" | "denied">("unknown");
+  const [showDeniedSheet, setShowDeniedSheet] = useState(false);
   const [flyTrigger, setFlyTrigger] = useState(0);
+  const permStatusRef = useRef<PermissionStatus | null>(null);
 
   const { data: profile } = useGetMyProfile({
     query: { enabled: isAuthenticated && !authLoading && !isDemoMode }
@@ -136,35 +223,81 @@ export default function MapPage() {
 
   const activeCount = allSpots.filter((s) => s.status !== "cleaned").length;
 
-  // Auto-request GPS on mount — triggers the browser permission prompt immediately
-  useEffect(() => {
+  // Request GPS position and handle the result
+  const requestGps = useCallback((flyAfter = false) => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setGpsLocation([pos.coords.latitude, pos.coords.longitude]);
-        setGpsError(false);
+        setGpsPermission("granted");
+        setShowDeniedSheet(false);
+        if (flyAfter) setFlyTrigger((t) => t + 1);
       },
-      () => setGpsError(true),
+      (err) => {
+        if (err.code === 1 /* PERMISSION_DENIED */) {
+          setGpsPermission("denied");
+          setShowDeniedSheet(true);
+        }
+      },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }, []);
 
+  // On mount: query permission state first, then act accordingly
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+
+    // Permissions API: supported on Android Chrome; on iOS it may be absent or return 'prompt' always
+    if ("permissions" in navigator) {
+      navigator.permissions.query({ name: "geolocation" as PermissionName }).then((status) => {
+        permStatusRef.current = status;
+        setGpsPermission(status.state as "prompt" | "granted" | "denied");
+
+        if (status.state === "granted") {
+          requestGps(false);
+        } else if (status.state === "prompt") {
+          // Will ask — auto-trigger the browser prompt
+          requestGps(false);
+        }
+        // If denied — don't auto-request (it would silently fail); wait for user to tap the button
+
+        // Listen for changes (e.g. user enables in settings while app is open)
+        status.onchange = () => {
+          setGpsPermission(status.state as "prompt" | "granted" | "denied");
+          if (status.state === "granted") {
+            requestGps(false);
+            setShowDeniedSheet(false);
+          }
+        };
+      }).catch(() => {
+        // Permissions API not supported — just try requesting
+        requestGps(false);
+      });
+    } else {
+      // No Permissions API (some older iOS Safari) — just request directly
+      requestGps(false);
+    }
+
+    return () => {
+      if (permStatusRef.current) permStatusRef.current.onchange = null;
+    };
+  }, [requestGps]);
+
   const handleLocateMe = useCallback(() => {
+    if (gpsPermission === "denied") {
+      setShowDeniedSheet(true);
+      return;
+    }
     if (gpsLocation) {
       setFlyTrigger((t) => t + 1);
       return;
     }
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setGpsLocation([pos.coords.latitude, pos.coords.longitude]);
-        setGpsError(false);
-        setFlyTrigger((t) => t + 1);
-      },
-      () => setGpsError(true),
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
-  }, [gpsLocation]);
+    requestGps(true);
+  }, [gpsPermission, gpsLocation, requestGps]);
+
+  const handleRetry = useCallback(() => {
+    requestGps(true);
+  }, [requestGps]);
 
   const mapCenter = gpsLocation ?? (homeLat && homeLng ? [homeLat, homeLng] as [number, number] : MAURITIUS_CENTER);
 
@@ -214,12 +347,18 @@ export default function MapPage() {
             {/* GPS / My Location button */}
             <button
               onClick={handleLocateMe}
-              title="Find my location"
+              title={
+                gpsPermission === "denied"
+                  ? "Location blocked — tap for help"
+                  : gpsLocation
+                  ? "Centre on my location"
+                  : "Find my location"
+              }
               className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
-                gpsLocation
+                gpsPermission === "denied"
+                  ? "bg-orange-50 text-orange-400 hover:bg-orange-100"
+                  : gpsLocation
                   ? "bg-primary/15 text-primary hover:bg-primary/25"
-                  : gpsError
-                  ? "bg-red-50 text-red-400 hover:bg-red-100"
                   : "bg-muted/60 text-muted-foreground hover:bg-muted"
               }`}
             >
@@ -349,6 +488,14 @@ export default function MapPage() {
           </button>
         </Link>
       </div>
+
+      {/* Location denied bottom sheet */}
+      {showDeniedSheet && (
+        <LocationDeniedSheet
+          onRetry={handleRetry}
+          onDismiss={() => setShowDeniedSheet(false)}
+        />
+      )}
     </div>
   );
 }
