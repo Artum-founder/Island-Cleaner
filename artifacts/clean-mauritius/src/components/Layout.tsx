@@ -90,15 +90,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <DemoBanner />
 
         {/*
-         * main: flex-1 + min-h-0 lets it shrink within the flex column.
-         * overflow-hidden clips the page so the page itself can scroll.
+         * main: flex-1 + min-h-0 gives it a flex-determined height.
+         * relative makes it the positioned ancestor for the absolute child.
+         * overflow-hidden clips content that would otherwise escape.
+         *
+         * motion.div: absolute inset-0 stretches it to fill main's flex height.
+         * This gives children a concrete parent height so h-full resolves correctly.
+         * (body no longer has overflow:hidden so iOS touch events work fine)
          */}
-        <main className="flex-1 overflow-hidden min-h-0">
+        <main className="flex-1 min-h-0 overflow-hidden relative">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.2 }}
-            className="h-full w-full"
+            style={{ position: "absolute", inset: 0 }}
           >
             {children}
           </motion.div>
