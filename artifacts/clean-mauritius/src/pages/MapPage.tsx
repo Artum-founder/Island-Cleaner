@@ -29,61 +29,77 @@ function detectPlatform(): "ios" | "android" | "desktop" {
 function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDismiss: () => void }) {
   const platform = detectPlatform();
 
-  const steps: { title: string; steps: string[] } = platform === "ios"
-    ? {
-        title: "Enable Location on iPhone / iPad",
-        steps: [
-          "Open the Settings app",
-          "Tap Privacy & Security",
-          "Tap Location Services",
-          "Scroll down and tap Safari (or your browser)",
-          'Choose "While Using the App"',
-          'Come back here and tap "Try Again" below',
-        ],
-      }
-    : platform === "android"
-    ? {
-        title: "Enable Location on Android",
-        steps: [
-          "Tap the lock icon (🔒) or info icon (ℹ) in the address bar",
-          "Tap Permissions → Location",
-          'Select "Allow" or "Allow while using the app"',
-          'Tap "Try Again" below',
-        ],
-      }
-    : {
-        title: "Enable Location in Your Browser",
-        steps: [
-          "Click the lock icon 🔒 in the address bar",
-          "Click Site Settings or Permissions",
-          'Set Location to "Allow"',
-          'Click "Try Again" below',
-        ],
-      };
+  // iOS Safari: the most reliable method is the in-browser "aA" menu.
+  // Going to System Settings works but Safari caches the old denial and
+  // requires a hard-close + reopen of the tab. The "aA" menu is immediate.
+  const config: { title: string; note?: string; steps: string[]; cta: string; action: () => void } =
+    platform === "ios"
+      ? {
+          title: "Allow Location on iPhone",
+          note: 'iOS tip: use the "aA" menu — it\'s faster than System Settings.',
+          steps: [
+            'Tap the "aA" (or "AA") icon in the Safari address bar',
+            'Tap "Website Settings"',
+            'Set Location to "Allow"',
+            "Come back here and tap Reload below",
+          ],
+          cta: "Reload Page",
+          action: () => window.location.reload(),
+        }
+      : platform === "android"
+      ? {
+          title: "Allow Location on Android",
+          steps: [
+            "Tap the lock 🔒 or info ℹ icon in the address bar",
+            "Tap Permissions → Location",
+            'Choose "Allow" or "Allow while using the app"',
+            'Tap "Try Again" below',
+          ],
+          cta: "Try Again",
+          action: onRetry,
+        }
+      : {
+          title: "Allow Location in Your Browser",
+          steps: [
+            "Click the lock icon 🔒 in the address bar",
+            "Open Site Settings or Permissions",
+            'Set Location to "Allow"',
+            'Click "Try Again" below',
+          ],
+          cta: "Try Again",
+          action: onRetry,
+        };
 
   return (
     <div className="absolute bottom-0 left-0 right-0 z-[500] animate-slide-up">
-      <div className="bg-card border-t border-border rounded-t-2xl shadow-2xl px-5 pt-5 pb-6"
+      <div className="bg-card border-t border-border rounded-t-2xl shadow-2xl px-5 pt-5"
            style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}>
-        {/* Handle + dismiss */}
-        <div className="flex items-start justify-between mb-4">
-          <div className="flex items-center gap-2">
+        {/* Header */}
+        <div className="flex items-start justify-between mb-3">
+          <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
               <MapPin size={18} className="text-orange-500" />
             </div>
             <div>
-              <p className="font-bold text-sm leading-tight">{steps.title}</p>
+              <p className="font-bold text-sm leading-tight">{config.title}</p>
               <p className="text-xs text-muted-foreground mt-0.5">Location access was blocked</p>
             </div>
           </div>
-          <button onClick={onDismiss} className="w-7 h-7 rounded-full bg-muted flex items-center justify-center shrink-0 ml-2">
+          <button onClick={onDismiss} className="w-7 h-7 rounded-full bg-muted flex items-center justify-center shrink-0 ml-2 mt-0.5">
             <X size={14} />
           </button>
         </div>
 
+        {/* iOS tip callout */}
+        {config.note && (
+          <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2 mb-3 text-xs text-blue-700 font-medium">
+            💡 {config.note}
+          </div>
+        )}
+
         {/* Steps */}
-        <ol className="space-y-2 mb-5">
-          {steps.steps.map((step, i) => (
+        <ol className="space-y-2 mb-4">
+          {config.steps.map((step, i) => (
             <li key={i} className="flex items-start gap-2.5 text-sm">
               <span className="shrink-0 w-5 h-5 rounded-full bg-primary/15 text-primary font-bold text-xs flex items-center justify-center mt-0.5">
                 {i + 1}
@@ -93,12 +109,33 @@ function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDi
           ))}
         </ol>
 
-        <Button onClick={onRetry} className="w-full">
-          Try Again
+        <Button onClick={config.action} className="w-full mb-3">
+          {config.cta}
         </Button>
+
+        {/* iOS secondary: also offer Try Again in case aA method didn't need reload */}
+        {platform === "ios" && (
+          <button
+            onClick={onRetry}
+            className="w-full text-center text-xs text-muted-foreground py-1 hover:text-foreground transition-colors"
+          >
+            Already enabled? Try without reloading
+          </button>
+        )}
       </div>
     </div>
   );
+}
+
+// ── Map tile invalidator — fixes blank/partial tiles after Framer opacity fade ─
+function MapInvalidator() {
+  const map = useMap();
+  useEffect(() => {
+    // Small delay so the parent motion.div opacity animation has finished
+    const t = setTimeout(() => map.invalidateSize(), 350);
+    return () => clearTimeout(t);
+  }, [map]);
+  return null;
 }
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -239,7 +276,7 @@ export default function MapPage() {
           setShowDeniedSheet(true);
         }
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: false, timeout: 10000 }
     );
   }, []);
 
@@ -395,6 +432,7 @@ export default function MapPage() {
           />
           <ZoomControl position="bottomleft" />
           <BoundsTracker onChange={() => {}} />
+          <MapInvalidator />
 
           {/* Fly to GPS when user clicks locate button */}
           {gpsLocation && (
