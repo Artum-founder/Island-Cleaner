@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Link } from "wouter";
 import { useGetMyProfile, useGetMyAchievements, useUpdateMyProfile } from "@workspace/api-client-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { useDemo } from "@/contexts/DemoContext";
@@ -230,6 +231,32 @@ function DemoProfilePage() {
           </div>
         )}
       </div>
+
+      {/* Communities & Groups */}
+      <div>
+        <h2 className="text-2xl font-display font-bold mb-5 flex items-center">
+          <UsersIcon className="mr-2 text-secondary" /> Communities & Groups
+        </h2>
+        <Card className="p-6">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center flex-shrink-0">
+              <UsersIcon className="text-secondary w-6 h-6" />
+            </div>
+            <div className="flex-1">
+              <p className="font-bold text-base">No team yet</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Teams are session-only in demo mode. Create an account to join a real school or community group.
+              </p>
+            </div>
+            <button
+              onClick={login}
+              className="shrink-0 text-xs font-bold text-primary underline hover:opacity-80 transition-opacity"
+            >
+              Register
+            </button>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -311,7 +338,8 @@ export default function ProfilePage() {
   const currentHome = homeCoords ?? (profile.homeLat && profile.homeLng ? { lat: profile.homeLat, lng: profile.homeLng } : null);
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-8 w-full space-y-8 pb-12">
+    <div className="h-full overflow-y-auto overscroll-contain">
+    <div className="max-w-4xl mx-auto p-4 md:p-8 w-full space-y-8 pb-8">
       {/* HUD Header */}
       <div className="relative bg-gradient-to-br from-card/80 to-card/40 backdrop-blur-xl p-6 md:p-10 rounded-3xl shadow-xl border border-white/40 overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
@@ -486,6 +514,47 @@ export default function ProfilePage() {
           </div>
         )}
       </div>
+
+      {/* Communities & Groups */}
+      <div>
+        <h2 className="text-2xl font-display font-bold mb-5 flex items-center">
+          <UsersIcon className="mr-2 text-secondary" /> Communities & Groups
+        </h2>
+        <Card className="p-6 space-y-4">
+          {profile.teamId ? (
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center flex-shrink-0">
+                <UsersIcon className="text-secondary w-6 h-6" />
+              </div>
+              <div className="flex-1">
+                <p className="font-bold text-base">{profile.teamName || "Your Team"}</p>
+                <p className="text-sm text-muted-foreground mt-0.5">Active member · contributing XP to group total</p>
+              </div>
+              <Link href="/teams">
+                <button className="text-xs font-bold text-primary border border-primary/30 rounded-xl px-3 py-1.5 hover:bg-primary/5 transition-colors">
+                  View Team
+                </button>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-muted/60 flex items-center justify-center flex-shrink-0">
+                <UsersIcon className="text-muted-foreground w-6 h-6" />
+              </div>
+              <div className="flex-1">
+                <p className="font-bold text-base text-muted-foreground">No team yet</p>
+                <p className="text-sm text-muted-foreground mt-0.5">Join a school or community group to compete on team leaderboards.</p>
+              </div>
+              <Link href="/teams">
+                <button className="text-xs font-bold bg-primary text-primary-foreground rounded-xl px-3 py-1.5 hover:opacity-90 transition-opacity">
+                  Browse Teams
+                </button>
+              </Link>
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
     </div>
   );
 }

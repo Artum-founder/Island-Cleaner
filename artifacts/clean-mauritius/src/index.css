@@ -47,16 +47,43 @@
   * {
     @apply border-border;
   }
+  html, body, #root {
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased overflow-x-hidden selection:bg-primary/30 selection:text-primary-foreground;
+    overscroll-behavior: none;
+    -webkit-overflow-scrolling: touch;
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display);
     @apply font-bold tracking-tight;
   }
+  /* Prevent iOS overscroll bounce on the root — individual scroll containers opt back in */
+  #root {
+    overscroll-behavior-y: none;
+  }
 }
 
-/* Leaflet Overrides for absolute fullscreen containment within our divs */
+/* Safe area utilities */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Scrollable page containers */
+.page-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Leaflet Overrides */
 .leaflet-container {
   width: 100%;
   height: 100%;
@@ -79,7 +106,7 @@
   padding: 8px !important;
 }
 
-/* Custom Hide Scrollbar Utilities */
+/* Hide scrollbar utility */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

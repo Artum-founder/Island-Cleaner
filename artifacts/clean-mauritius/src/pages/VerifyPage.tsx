@@ -74,7 +74,8 @@ export default function VerifyPage() {
     s === "high" ? "bg-red-100 text-red-700" : s === "medium" ? "bg-orange-100 text-orange-700" : "bg-green-100 text-green-700";
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-8 w-full pb-16">
+    <div className="h-full overflow-y-auto overscroll-contain">
+    <div className="max-w-4xl mx-auto p-4 md:p-8 w-full pb-8">
       <div className="mb-8">
         <h1 className="text-3xl md:text-4xl font-display font-black text-foreground flex items-center gap-3">
           <ShieldCheck className="text-primary w-8 h-8" /> Verify Cleanups
@@ -199,6 +200,7 @@ export default function VerifyPage() {
           ))}
         </div>
       )}
+    </div>
     </div>
   );
 }

@@ -13,7 +13,8 @@ const fadeIn = {
 
 export default function AboutPage() {
   return (
-    <div className="max-w-4xl mx-auto px-4 py-10 md:py-16 space-y-20 pb-32">
+    <div className="h-full overflow-y-auto overscroll-contain">
+    <div className="max-w-4xl mx-auto px-4 py-10 md:py-16 space-y-20 pb-16">
 
       {/* Hero */}
       <motion.section {...fadeIn} className="text-center space-y-6">
@@ -169,6 +170,7 @@ export default function AboutPage() {
         </a>
       </motion.section>
 
+    </div>
     </div>
   );
 }

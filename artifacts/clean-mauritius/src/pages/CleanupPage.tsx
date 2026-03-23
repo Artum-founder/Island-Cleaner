@@ -113,7 +113,8 @@ export default function CleanupPage({ params }: { params: { spotId: string } }) 
   const xpReward = spot.xpReward || 150;
 
   return (
-    <div className="max-w-2xl mx-auto p-4 md:p-8 w-full pb-12">
+    <div className="h-full overflow-y-auto overscroll-contain">
+    <div className="max-w-2xl mx-auto p-4 md:p-8 w-full pb-8">
       <button onClick={() => setRoute("/map")} className="flex items-center text-muted-foreground hover:text-foreground mb-6 font-medium transition-colors">
         <ChevronLeft size={20} /> Back to Map
       </button>
@@ -219,6 +220,7 @@ export default function CleanupPage({ params }: { params: { spotId: string } }) 
           Your cleanup will be verified by the community. XP is awarded once 3 people confirm it.
         </p>
       )}
+    </div>
     </div>
   );
 }

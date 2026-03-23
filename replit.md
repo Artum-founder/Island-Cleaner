@@ -145,6 +145,33 @@ All tests pass (validated via Playwright subagent):
 - Demo mode entry → map → profile → leaderboard → report → verify → mobile
 - Real user auth (Replit OIDC mock) → profile loads → leaderboard → team tab → report
 
+## UX Architecture (Mobile-First)
+
+### Layout
+- Container: `h-[100dvh] overflow-hidden` — no page-level bounce
+- Mobile bottom nav: inline flex child (NOT `position:fixed`) so it never overlaps content
+- Each scrollable page: `h-full overflow-y-auto overscroll-contain` on its outer div
+- Map page: `h-full overflow-hidden` — fills container without scrolling
+- Content area: `absolute inset-0` inside a `relative overflow-hidden` main tag
+- Pages: ProfilePage, ReportPage, LeaderboardPage, TeamsPage, VerifyPage, CleanupPage, AboutPage all use scroll wrappers
+
+### Geolocation
+- `hooks/useGeolocation.ts`: states = idle / requesting / granted / denied / unavailable
+- Auto-requests on mount in ReportPage
+- Clear messaging per state with "Try Again" on denial
+- Falls back to Mauritius center if GPS unavailable
+
+### Report flow
+- Mini Leaflet map embedded in the form with a draggable + tap-to-place green pin marker
+- GPS grants → pin flies to user location
+- User can drag pin or tap map to adjust before submitting
+- "Reset to my location" button when GPS is available
+
+### Profile
+- Communities & Groups section (real users: shows team + View/Browse links)
+- Demo: shows "No team yet" + Register CTA
+- Both users: Achievement Gallery, Settings (Home Spot + Display Name)
+
 ## Running Locally
 
 ```bash
