@@ -89,34 +89,24 @@ export function Layout({ children }: { children: React.ReactNode }) {
 
         <DemoBanner />
 
-        {/*
-         * main: flex-1 + min-h-0 gives it a flex-determined height.
-         * relative makes it the positioned ancestor for the absolute child.
-         * overflow-hidden clips content that would otherwise escape.
-         *
-         * motion.div: absolute inset-0 stretches it to fill main's flex height.
-         * This gives children a concrete parent height so h-full resolves correctly.
-         * (body no longer has overflow:hidden so iOS touch events work fine)
-         */}
         <main className="flex-1 min-h-0 overflow-hidden relative">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.2 }}
-            style={{ position: "absolute", inset: 0 }}
+            className="absolute inset-x-0 top-0 bottom-16 md:bottom-0"
           >
             {children}
           </motion.div>
         </main>
 
-        {/* ── Mobile Bottom Nav ───────────────────────────── */}
-        {/*
-         * NOT position:fixed — this is a natural flex child.
-         * It sits at the bottom of the column, so pages never render under it.
-         * Safe area padding handles iPhone home indicator.
-         */}
+        {/* ── Mobile Bottom Nav ─────────────────────────────────────────────────
+         * position: fixed — the ONLY reliable way to pin a nav on all real mobile
+         * browsers, Replit iframes, iOS Safari, Android Chrome, etc.
+         * The motion.div above already stops at bottom-16 so no content is hidden.
+         * ──────────────────────────────────────────────────────────────────── */}
         <nav
-          className="md:hidden flex-shrink-0 flex items-stretch border-t border-border bg-card/95 backdrop-blur-xl z-50 shadow-[0_-6px_24px_rgba(0,0,0,0.07)]"
+          className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-stretch border-t border-border bg-card/95 backdrop-blur-xl shadow-[0_-6px_24px_rgba(0,0,0,0.07)]"
           style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         >
           <NavItem href="/map"          icon={<Map size={20} />}         label="Map" />

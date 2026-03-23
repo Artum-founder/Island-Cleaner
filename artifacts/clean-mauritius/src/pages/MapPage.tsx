@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
   MapContainer,
   TileLayer,
@@ -14,7 +14,7 @@ import { useListTrashSpots, useGetMyProfile } from "@workspace/api-client-react"
 import { useAuth } from "@workspace/replit-auth-web";
 import { useDemo } from "@/contexts/DemoContext";
 import { Link } from "wouter";
-import { PlusCircle, Navigation, Filter, FlaskConical } from "lucide-react";
+import { PlusCircle, Navigation, Filter, FlaskConical, LocateFixed } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -39,7 +39,6 @@ const getMarkerIcon = (severity: string, status: string, isDemo = false) => {
     size = 18;
   }
 
-  const ring = isDemo ? "border-dashed" : "";
   const html = `
     <div style="
       background-color: ${color};
@@ -60,42 +59,45 @@ const getMarkerIcon = (severity: string, status: string, isDemo = false) => {
   });
 };
 
-function MapCenter({ lat, lng }: { lat: number; lng: number }) {
+const myLocationIcon = L.divIcon({
+  className: "bg-transparent border-0",
+  html: `<div style="
+    width: 18px; height: 18px; border-radius: 50%;
+    background: #3b82f6; border: 3px solid white;
+    box-shadow: 0 0 0 4px rgba(59,130,246,0.3), 0 3px 10px rgba(0,0,0,0.3);
+    transform: translate(-50%, -50%);
+  "></div>`,
+  iconSize: [0, 0],
+});
+
+function FlyToLocation({ lat, lng, trigger }: { lat: number; lng: number; trigger: number }) {
   const map = useMap();
-  const moved = useRef(false);
+  const prevTrigger = useRef(-1);
   useEffect(() => {
-    if (!moved.current) {
-      map.setView([lat, lng], 13, { animate: true });
-      moved.current = true;
+    if (trigger > 0 && trigger !== prevTrigger.current) {
+      prevTrigger.current = trigger;
+      map.flyTo([lat, lng], 15, { animate: true, duration: 1.2 });
+    }
+  }, [trigger, lat, lng, map]);
+  return null;
+}
+
+function InitialCenter({ lat, lng }: { lat: number; lng: number }) {
+  const map = useMap();
+  const done = useRef(false);
+  useEffect(() => {
+    if (!done.current) {
+      done.current = true;
+      map.setView([lat, lng], 13, { animate: false });
     }
   }, [lat, lng, map]);
   return null;
 }
 
-function BoundsTracker({
-  onChange,
-}: {
-  onChange: (bounds: { minLat: number; maxLat: number; minLng: number; maxLng: number }) => void;
-}) {
+function BoundsTracker({ onChange }: { onChange: (b: any) => void }) {
   useMapEvents({
-    moveend(e) {
-      const b = e.target.getBounds();
-      onChange({
-        minLat: b.getSouth(),
-        maxLat: b.getNorth(),
-        minLng: b.getWest(),
-        maxLng: b.getEast(),
-      });
-    },
-    zoomend(e) {
-      const b = e.target.getBounds();
-      onChange({
-        minLat: b.getSouth(),
-        maxLat: b.getNorth(),
-        minLng: b.getWest(),
-        maxLng: b.getEast(),
-      });
-    },
+    moveend(e) { const b = e.target.getBounds(); onChange({ minLat: b.getSouth(), maxLat: b.getNorth(), minLng: b.getWest(), maxLng: b.getEast() }); },
+    zoomend(e) { const b = e.target.getBounds(); onChange({ minLat: b.getSouth(), maxLat: b.getNorth(), minLng: b.getWest(), maxLng: b.getEast() }); },
   });
   return null;
 }
@@ -108,21 +110,19 @@ export default function MapPage() {
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [showFilter, setShowFilter] = useState(false);
 
+  const [gpsLocation, setGpsLocation] = useState<[number, number] | null>(null);
+  const [gpsError, setGpsError] = useState(false);
+  const [flyTrigger, setFlyTrigger] = useState(0);
+
   const { data: profile } = useGetMyProfile({
     query: { enabled: isAuthenticated && !authLoading && !isDemoMode }
   } as any);
 
   const { data: realSpots, isLoading } = useListTrashSpots();
 
-  // Demo home location takes priority over real profile
-  const homeLat = isDemoMode
-    ? (demoUser?.homeLat ?? null)
-    : (profile?.homeLat ?? null);
-  const homeLng = isDemoMode
-    ? (demoUser?.homeLng ?? null)
-    : (profile?.homeLng ?? null);
+  const homeLat = isDemoMode ? (demoUser?.homeLat ?? null) : (profile?.homeLat ?? null);
+  const homeLng = isDemoMode ? (demoUser?.homeLng ?? null) : (profile?.homeLng ?? null);
 
-  // Merge real spots with demo spots
   const allSpots = [
     ...(realSpots ?? []),
     ...(isDemoMode ? (demoUser?.spots ?? []) : []),
@@ -135,6 +135,38 @@ export default function MapPage() {
   });
 
   const activeCount = allSpots.filter((s) => s.status !== "cleaned").length;
+
+  // Auto-request GPS on mount — triggers the browser permission prompt immediately
+  useEffect(() => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsLocation([pos.coords.latitude, pos.coords.longitude]);
+        setGpsError(false);
+      },
+      () => setGpsError(true),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, []);
+
+  const handleLocateMe = useCallback(() => {
+    if (gpsLocation) {
+      setFlyTrigger((t) => t + 1);
+      return;
+    }
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsLocation([pos.coords.latitude, pos.coords.longitude]);
+        setGpsError(false);
+        setFlyTrigger((t) => t + 1);
+      },
+      () => setGpsError(true),
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, [gpsLocation]);
+
+  const mapCenter = gpsLocation ?? (homeLat && homeLng ? [homeLat, homeLng] as [number, number] : MAURITIUS_CENTER);
 
   return (
     <div className="relative w-full h-full bg-slate-100 flex flex-col">
@@ -178,9 +210,21 @@ export default function MapPage() {
                 </div>
               )}
             </div>
-            <div className="w-9 h-9 bg-primary/10 rounded-full flex items-center justify-center text-primary">
-              <Navigation size={18} />
-            </div>
+
+            {/* GPS / My Location button */}
+            <button
+              onClick={handleLocateMe}
+              title="Find my location"
+              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+                gpsLocation
+                  ? "bg-primary/15 text-primary hover:bg-primary/25"
+                  : gpsError
+                  ? "bg-red-50 text-red-400 hover:bg-red-100"
+                  : "bg-muted/60 text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              <LocateFixed size={18} />
+            </button>
           </div>
         </div>
       </div>
@@ -199,7 +243,7 @@ export default function MapPage() {
       {/* Map */}
       <div className="flex-1 w-full relative z-0">
         <MapContainer
-          center={MAURITIUS_CENTER}
+          center={mapCenter}
           zoom={11}
           className="w-full h-full"
           zoomControl={false}
@@ -213,8 +257,21 @@ export default function MapPage() {
           <ZoomControl position="bottomleft" />
           <BoundsTracker onChange={() => {}} />
 
-          {homeLat && homeLng && (
-            <MapCenter lat={homeLat} lng={homeLng} />
+          {/* Fly to GPS when user clicks locate button */}
+          {gpsLocation && (
+            <FlyToLocation lat={gpsLocation[0]} lng={gpsLocation[1]} trigger={flyTrigger} />
+          )}
+
+          {/* Show blue dot at GPS location */}
+          {gpsLocation && (
+            <Marker position={gpsLocation} icon={myLocationIcon}>
+              <Popup><div className="text-sm font-semibold text-blue-600">Your location</div></Popup>
+            </Marker>
+          )}
+
+          {/* Set initial view to home or GPS if available */}
+          {(homeLat && homeLng) && (
+            <InitialCenter lat={homeLat} lng={homeLng} />
           )}
 
           {visibleSpots.map((spot) => {
@@ -285,7 +342,7 @@ export default function MapPage() {
       </div>
 
       {/* Report FAB */}
-      <div className="absolute bottom-6 right-6 z-[400] md:bottom-10 md:right-10">
+      <div className="absolute bottom-4 right-4 z-[400]">
         <Link href="/report">
           <button className="group flex items-center justify-center w-16 h-16 bg-primary text-primary-foreground rounded-full shadow-[0_10px_25px_rgba(34,197,94,0.6)] hover:scale-105 active:scale-95 transition-all duration-300">
             <PlusCircle size={32} className="group-hover:rotate-90 transition-transform duration-300" />
