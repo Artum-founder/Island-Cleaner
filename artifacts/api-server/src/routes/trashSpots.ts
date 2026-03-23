@@ -10,7 +10,7 @@ import {
   VoteOnSpotBody,
   VoteOnSpotParams,
 } from "@workspace/api-zod";
-import { awardXP, checkAchievements } from "../lib/gamification";
+import { awardXP, checkAchievements, updateStreak } from "../lib/gamification";
 
 const router: IRouter = Router();
 
@@ -18,6 +18,23 @@ function xpForSeverity(severity: string): number {
   if (severity === "high") return 300;
   if (severity === "medium") return 150;
   return 50;
+}
+
+function spotToJson(s: any) {
+  return {
+    id: s.id,
+    latitude: s.latitude,
+    longitude: s.longitude,
+    severity: s.severity,
+    status: s.status,
+    imageBeforeUrl: s.imageBeforeUrl ?? s.image_before_url,
+    title: s.title,
+    description: s.description,
+    confirmCount: s.confirmCount ?? s.confirm_count,
+    reportedBy: s.reportedBy ?? s.reported_by,
+    xpReward: s.xpReward ?? s.xp_reward,
+    createdAt: s.createdAt ?? s.created_at,
+  };
 }
 
 router.get("/trash-spots", async (req, res): Promise<void> => {
@@ -34,20 +51,7 @@ router.get("/trash-spots", async (req, res): Promise<void> => {
     ? await db.select().from(trashSpotsTable).where(and(...conditions)).orderBy(trashSpotsTable.createdAt)
     : await db.select().from(trashSpotsTable).orderBy(trashSpotsTable.createdAt);
 
-  res.json(ListTrashSpotsResponse.parse(spots.map(s => ({
-    id: s.id,
-    latitude: s.latitude,
-    longitude: s.longitude,
-    severity: s.severity,
-    status: s.status,
-    imageBeforeUrl: s.imageBeforeUrl,
-    title: s.title,
-    description: s.description,
-    confirmCount: s.confirmCount,
-    reportedBy: s.reportedBy,
-    xpReward: s.xpReward,
-    createdAt: s.createdAt,
-  }))));
+  res.json(ListTrashSpotsResponse.parse(spots.map(spotToJson)));
 });
 
 router.post("/trash-spots", async (req, res): Promise<void> => {
@@ -82,22 +86,10 @@ router.post("/trash-spots", async (req, res): Promise<void> => {
     .where(eq(usersTable.id, req.user.id));
 
   await awardXP(req.user.id, 25, "reporting trash");
+  await updateStreak(req.user.id);
   await checkAchievements(req.user.id);
 
-  res.status(201).json({
-    id: spot.id,
-    latitude: spot.latitude,
-    longitude: spot.longitude,
-    severity: spot.severity,
-    status: spot.status,
-    imageBeforeUrl: spot.imageBeforeUrl,
-    title: spot.title,
-    description: spot.description,
-    confirmCount: spot.confirmCount,
-    reportedBy: spot.reportedBy,
-    xpReward: spot.xpReward,
-    createdAt: spot.createdAt,
-  });
+  res.status(201).json(spotToJson(spot));
 });
 
 router.get("/trash-spots/:spotId", async (req, res): Promise<void> => {
@@ -114,23 +106,13 @@ router.get("/trash-spots/:spotId", async (req, res): Promise<void> => {
   }
   const cleanups = await db.execute(sql`
     SELECT id, spot_id as "spotId", image_after_url as "imageAfterUrl", 
-           verification_count as "verificationCount", verified, user_id as "userId", 
-           xp_awarded as "xpAwarded", created_at as "createdAt"
+           verification_count as "verificationCount", verified, 
+           is_first_cleaner as "isFirstCleaner",
+           user_id as "userId", xp_awarded as "xpAwarded", created_at as "createdAt"
     FROM cleanup_reports WHERE spot_id = ${spotId} ORDER BY created_at DESC
   `);
   res.json(GetTrashSpotResponse.parse({
-    id: spot.id,
-    latitude: spot.latitude,
-    longitude: spot.longitude,
-    severity: spot.severity,
-    status: spot.status,
-    imageBeforeUrl: spot.imageBeforeUrl,
-    title: spot.title,
-    description: spot.description,
-    confirmCount: spot.confirmCount,
-    reportedBy: spot.reportedBy,
-    xpReward: spot.xpReward,
-    createdAt: spot.createdAt,
+    ...spotToJson(spot),
     cleanups: cleanups.rows.map((c: any) => ({ ...c, verified: c.verified === "true" })),
   }));
 });
@@ -153,27 +135,22 @@ router.post("/trash-spots/:spotId/vote", async (req, res): Promise<void> => {
   const { spotId } = paramsResult.data;
   const { vote } = parsed.data;
 
-  await db.insert(trashSpotVotesTable).values({ spotId, userId: req.user.id, vote });
+  // Prevent duplicate votes
+  try {
+    await db.insert(trashSpotVotesTable).values({ spotId, userId: req.user.id, vote });
+  } catch {
+    res.status(409).json({ error: "You have already voted on this spot" });
+    return;
+  }
+
   if (vote === "confirm") {
     await db.update(trashSpotsTable)
       .set({ confirmCount: sql`${trashSpotsTable.confirmCount} + 1` })
       .where(eq(trashSpotsTable.id, spotId));
+    await awardXP(req.user.id, 5, "confirming a trash spot");
   }
   const [spot] = await db.select().from(trashSpotsTable).where(eq(trashSpotsTable.id, spotId));
-  res.json({
-    id: spot.id,
-    latitude: spot.latitude,
-    longitude: spot.longitude,
-    severity: spot.severity,
-    status: spot.status,
-    imageBeforeUrl: spot.imageBeforeUrl,
-    title: spot.title,
-    description: spot.description,
-    confirmCount: spot.confirmCount,
-    reportedBy: spot.reportedBy,
-    xpReward: spot.xpReward,
-    createdAt: spot.createdAt,
-  });
+  res.json(spotToJson(spot));
 });
 
 export default router;

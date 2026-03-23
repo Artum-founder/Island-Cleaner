@@ -7,11 +7,61 @@ import {
   VerifyCleanupBody,
   VerifyCleanupResponse,
 } from "@workspace/api-zod";
-import { awardXP, checkAchievements } from "../lib/gamification";
+import { awardXP, checkAchievements, updateStreak } from "../lib/gamification";
 
 const router: IRouter = Router();
 
 const VERIFICATION_THRESHOLD = 3;
+
+function cleanupToJson(c: any) {
+  return {
+    id: c.id,
+    spotId: c.spotId ?? c.spot_id,
+    imageAfterUrl: c.imageAfterUrl ?? c.image_after_url,
+    verificationCount: c.verificationCount ?? c.verification_count,
+    verified: (c.verified ?? c.verified) === "true" || c.verified === true,
+    isFirstCleaner: c.isFirstCleaner ?? c.is_first_cleaner ?? false,
+    userId: c.userId ?? c.user_id,
+    xpAwarded: c.xpAwarded ?? c.xp_awarded,
+    createdAt: c.createdAt ?? c.created_at,
+  };
+}
+
+// GET /api/cleanups/pending — list cleanups awaiting community verification
+router.get("/cleanups/pending", async (req, res): Promise<void> => {
+  const result = await db.execute(sql`
+    SELECT 
+      cr.id, cr.spot_id as "spotId", cr.image_after_url as "imageAfterUrl",
+      cr.verification_count as "verificationCount", cr.verified,
+      cr.is_first_cleaner as "isFirstCleaner",
+      cr.user_id as "userId", cr.xp_awarded as "xpAwarded", cr.created_at as "createdAt",
+      ts.title, ts.severity, ts.image_before_url as "imageBeforeUrl",
+      ts.latitude, ts.longitude, ts.xp_reward as "xpReward",
+      u.display_name as "cleanerDisplayName", u.username as "cleanerUsername",
+      u.profile_image_url as "cleanerProfileImageUrl"
+    FROM cleanup_reports cr
+    JOIN trash_spots ts ON cr.spot_id = ts.id
+    LEFT JOIN users u ON cr.user_id = u.id
+    WHERE cr.verified = 'false'
+    ORDER BY cr.created_at DESC
+    LIMIT 50
+  `);
+
+  // check if current user already voted on each
+  const userId = req.isAuthenticated() ? req.user.id : null;
+  const rows = await Promise.all(result.rows.map(async (row: any) => {
+    let hasVoted = false;
+    if (userId) {
+      const vote = await db.execute(sql`
+        SELECT id FROM cleanup_votes WHERE cleanup_id = ${row.id} AND user_id = ${userId} LIMIT 1
+      `);
+      hasVoted = vote.rows.length > 0;
+    }
+    return { ...row, verified: row.verified === "true", hasVoted };
+  }));
+
+  res.json(rows);
+});
 
 router.post("/cleanups", async (req, res): Promise<void> => {
   if (!req.isAuthenticated()) {
@@ -29,10 +79,13 @@ router.post("/cleanups", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Trash spot not found" });
     return;
   }
+  if (spot.status === "cleaned") {
+    res.status(400).json({ error: "This spot has already been cleaned" });
+    return;
+  }
+
   const imageAfterUrl = `/api/storage${imageObjectPath}`;
   const isFirstCleaner = spot.status === "active";
-  let xpAwarded = spot.xpReward;
-  if (isFirstCleaner) xpAwarded = Math.floor(xpAwarded * 2);
 
   const [cleanup] = await db.insert(cleanupReportsTable).values({
     spotId,
@@ -40,6 +93,7 @@ router.post("/cleanups", async (req, res): Promise<void> => {
     imageAfterUrl,
     verificationCount: 0,
     verified: "false",
+    isFirstCleaner,
     xpAwarded: 0,
   }).returning();
 
@@ -47,16 +101,9 @@ router.post("/cleanups", async (req, res): Promise<void> => {
     .set({ status: "in_progress" })
     .where(eq(trashSpotsTable.id, spotId));
 
-  res.status(201).json({
-    id: cleanup.id,
-    spotId: cleanup.spotId,
-    imageAfterUrl: cleanup.imageAfterUrl,
-    verificationCount: cleanup.verificationCount,
-    verified: cleanup.verified === "true",
-    userId: cleanup.userId,
-    xpAwarded: cleanup.xpAwarded,
-    createdAt: cleanup.createdAt,
-  });
+  await updateStreak(req.user.id);
+
+  res.status(201).json(cleanupToJson(cleanup));
 });
 
 router.post("/cleanups/:cleanupId/verify", async (req, res): Promise<void> => {
@@ -83,56 +130,54 @@ router.post("/cleanups/:cleanupId/verify", async (req, res): Promise<void> => {
     return;
   }
 
-  await db.insert(cleanupVotesTable).values({ cleanupId, userId: req.user.id, vote });
+  if (cleanup.userId === req.user.id) {
+    res.status(400).json({ error: "You cannot verify your own cleanup" });
+    return;
+  }
+
+  // Prevent duplicate votes (unique index will also enforce this)
+  try {
+    await db.insert(cleanupVotesTable).values({ cleanupId, userId: req.user.id, vote });
+  } catch {
+    res.status(409).json({ error: "You have already voted on this cleanup" });
+    return;
+  }
 
   if (vote === "confirm") {
     const newCount = cleanup.verificationCount + 1;
     const isNowVerified = newCount >= VERIFICATION_THRESHOLD;
 
+    const [spot] = await db.select().from(trashSpotsTable).where(eq(trashSpotsTable.id, cleanup.spotId));
+    const baseXp = spot?.xpReward ?? 150;
+    const xpToAward = cleanup.isFirstCleaner ? baseXp * 2 : baseXp;
+
     const [updated] = await db.update(cleanupReportsTable)
       .set({
         verificationCount: newCount,
         verified: isNowVerified ? "true" : "false",
-        xpAwarded: isNowVerified ? 150 : 0,
+        xpAwarded: isNowVerified ? xpToAward : 0,
       })
       .where(eq(cleanupReportsTable.id, cleanupId))
       .returning();
 
-    if (isNowVerified) {
-      const [spot] = await db.select().from(trashSpotsTable).where(eq(trashSpotsTable.id, cleanup.spotId));
-      if (spot) {
-        const xpToAward = spot.xpReward;
-        await awardXP(cleanup.userId, xpToAward, "cleanup verified");
-        await db.update(usersTable)
-          .set({ totalCleanups: sql`${usersTable.totalCleanups} + 1` })
-          .where(eq(usersTable.id, cleanup.userId));
-        await db.update(trashSpotsTable)
-          .set({ status: "cleaned" })
-          .where(eq(trashSpotsTable.id, cleanup.spotId));
-        await checkAchievements(cleanup.userId);
-      }
+    if (isNowVerified && spot) {
+      await awardXP(cleanup.userId, xpToAward, `cleanup verified (first=${cleanup.isFirstCleaner})`);
+      await db.update(usersTable)
+        .set({ totalCleanups: sql`${usersTable.totalCleanups} + 1` })
+        .where(eq(usersTable.id, cleanup.userId));
+      await db.update(trashSpotsTable)
+        .set({ status: "cleaned" })
+        .where(eq(trashSpotsTable.id, cleanup.spotId));
+      await checkAchievements(cleanup.userId);
     }
-    res.json(VerifyCleanupResponse.parse({
-      id: updated.id,
-      spotId: updated.spotId,
-      imageAfterUrl: updated.imageAfterUrl,
-      verificationCount: updated.verificationCount,
-      verified: updated.verified === "true",
-      userId: updated.userId,
-      xpAwarded: updated.xpAwarded,
-      createdAt: updated.createdAt,
-    }));
+
+    // Award small XP to verifier too
+    await awardXP(req.user.id, 10, "verified a cleanup");
+    await updateStreak(req.user.id);
+
+    res.json(VerifyCleanupResponse.parse(cleanupToJson(updated)));
   } else {
-    res.json(VerifyCleanupResponse.parse({
-      id: cleanup.id,
-      spotId: cleanup.spotId,
-      imageAfterUrl: cleanup.imageAfterUrl,
-      verificationCount: cleanup.verificationCount,
-      verified: cleanup.verified === "true",
-      userId: cleanup.userId,
-      xpAwarded: cleanup.xpAwarded,
-      createdAt: cleanup.createdAt,
-    }));
+    res.json(VerifyCleanupResponse.parse(cleanupToJson(cleanup)));
   }
 });
 

@@ -25,8 +25,38 @@ export async function ensureAchievementsExist(): Promise<void> {
   }
 }
 
-function levelFromXp(xp: number): number {
+export function levelFromXp(xp: number): number {
   return Math.floor(1 + Math.sqrt(xp / 100));
+}
+
+export async function updateStreak(userId: string): Promise<void> {
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) return;
+
+  const now = new Date();
+  const last = user.lastActivityAt ? new Date(user.lastActivityAt) : null;
+
+  let newStreak = user.streakDays;
+
+  if (!last) {
+    newStreak = 1;
+  } else {
+    const diffMs = now.getTime() - last.getTime();
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    if (diffDays === 0) {
+      // Same day — keep streak as-is
+    } else if (diffDays === 1) {
+      // Consecutive day — increment
+      newStreak = user.streakDays + 1;
+    } else {
+      // Gap — reset
+      newStreak = 1;
+    }
+  }
+
+  await db.update(usersTable)
+    .set({ streakDays: newStreak, lastActivityAt: now })
+    .where(eq(usersTable.id, userId));
 }
 
 export async function awardXP(userId: string, amount: number, reason: string): Promise<void> {

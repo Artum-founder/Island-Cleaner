@@ -2,7 +2,7 @@
 
 ## Overview
 
-A gamified web application for tracking and cleaning trash across Mauritius island. Users report trash spots with photos and GPS, clean them up, earn XP and badges, and compete on leaderboards.
+A gamified mobile-first PWA for tracking and cleaning trash across Mauritius island. Users report trash spots with photos and GPS, clean them up, earn XP and badges, and compete on leaderboards. Includes full demo mode (no account needed) and is designed for government presentation and QR poster campaigns.
 
 ## Stack
 
@@ -17,95 +17,138 @@ A gamified web application for tracking and cleaning trash across Mauritius isla
 - **Build**: esbuild (ESM bundle)
 - **Auth**: Replit Auth (OpenID Connect with PKCE)
 - **Storage**: Google Cloud Storage (via Replit Object Storage)
-- **Frontend**: React + Vite, Tailwind CSS, shadcn/ui
-- **Map**: react-leaflet + OpenStreetMap (free, no API key)
+- **Frontend**: React + Vite, Tailwind CSS, shadcn/ui, Wouter routing
+- **Map**: react-leaflet + OpenStreetMap (CartoDB tiles, no API key)
+- **Animation**: Framer Motion
 
 ## Structure
 
 ```text
-artifacts-monorepo/
-├── artifacts/
-│   ├── api-server/         # Express API server
-│   └── clean-mauritius/    # React + Vite web app (mobile-first PWA)
-├── lib/
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   ├── db/                 # Drizzle ORM schema + DB connection
-│   ├── replit-auth-web/    # Browser auth hook (useAuth)
-│   └── object-storage-web/ # File upload utilities
-└── scripts/                # Utility scripts
+artifacts/
+├── api-server/         # Express 5 API server (port $PORT via esbuild)
+└── clean-mauritius/    # React + Vite web app (mobile-first PWA)
+lib/
+├── api-spec/           # OpenAPI spec + Orval codegen config
+├── api-client-react/   # Generated React Query hooks (from Orval)
+├── api-zod/            # Generated Zod schemas from OpenAPI
+├── db/                 # Drizzle ORM schema + DB connection
+├── replit-auth-web/    # Browser auth hook (useAuth)
+└── object-storage-web/ # File upload utilities
+scripts/                # Utility scripts
 ```
 
 ## Features
 
+### Demo Mode (no account required)
+- Activated via "Try Demo First" on home page
+- State stored in sessionStorage (`cm_demo_active`, `cm_demo_state`)
+- Demo user seeded with Level 2, 250 XP, 2 achievements, pre-placed spots on map
+- DemoBanner shown on all pages with "Register" CTA
+- All demo data is session-only, wiped on tab close
+- ProtectedRoute checks both `isAuthenticated` and `isDemoMode`
+- DemoContext: `enterDemoMode`, `exitDemoMode`, `addDemoXP`, `addDemoReport`, `addDemoCleanup`
+
 ### Gamification
-- XP system: +25 XP for reporting, +50-300 XP for cleanups based on severity
-- Level progression: Level = 1 + sqrt(XP/100)
-- 10 achievements/badges (First Responder, City Guardian, Island Hero, etc.)
-- Daily streaks
-- Global and team leaderboards
+- XP: +25 report, +50/150/300 cleanup (low/medium/high), ×2 first-cleaner bonus
+- Level formula: `floor(1 + sqrt(xp / 100))`
+- 10 achievements seeded on server startup via `ensureAchievementsExist()`
+- Daily streak tracking via `lastActivityAt` column on users table
+- Community verification: 3 upvotes = cleanup confirmed; XP awarded then
+- `isFirstCleaner` column on cleanup_reports for 2× XP tracking
 
 ### Map
-- Interactive Leaflet map of Mauritius
-- Color-coded pins: red (high severity), orange (medium), green (cleaned)
-- Tap pin to see details, before photo, XP reward, distance
-- Filter by status
+- Interactive Leaflet map centered on Mauritius (−20.25, 57.55)
+- Color-coded pins: red (high), amber (medium), green (low/cleaned)
+- Demo spots shown with dashed markers
+- Filter: All / Needs Cleaning / Cleaned
+- Tap pin → popup with XP reward + "Clean This Up!" CTA
 
 ### Trash Reporting
-- GPS auto-capture via browser geolocation
+- GPS auto-capture via `navigator.geolocation`
 - Photo upload via presigned GCS URLs
-- Severity levels: low/medium/high
-- Community vote confirmation system
+- Severity: low / medium / high
+- +25 XP immediately on report submission
 
 ### Cleanup & Verification
-- Submit after-photo for cleanup
-- Community upvote verification (3 votes = verified)
-- XP awarded on verification (2x bonus for first cleaner)
+- Submit after-photo for cleanup claim
+- VerifyPage (/verify): feed of pending cleanups with vote buttons
+- 3 upvotes = verified; XP awarded to cleaner (2× if first)
+- +10 XP to voter on verification
 
 ### Social
 - Public user profiles
 - Teams/schools with group leaderboards
-- Join/leave teams
+- Join / leave teams
+- My Team tab shows "You are not on a team yet" if no team
 
 ## Database Schema
 
 ### Tables
 - `sessions` — Replit Auth sessions (required)
-- `users` — User profiles with XP, level, streak, team
-- `achievements` — Badge definitions
-- `user_achievements` — User-earned badges
-- `trash_spots` — GPS-tagged trash locations with photos
-- `trash_spot_votes` — Community confirmations
-- `cleanup_reports` — After-photo cleanup submissions
-- `cleanup_votes` — Community cleanup verifications
+- `users` — id (varchar/Replit sub), username, displayName, xp, level, streakDays, teamId, homeLat, homeLng, lastActivityAt
+- `achievements` — Badge definitions (seeded on startup)
+- `user_achievements` — User-earned badges (unique constraint on userId+achievementId)
+- `trash_spots` — GPS + photos + severity + xpReward + status
+- `trash_spot_votes` — Unique per userId+spotId
+- `cleanup_reports` — After-photo cleanup submissions + `isFirstCleaner` boolean
+- `cleanup_votes` — Unique per userId+reportId
 - `teams` — Groups/schools
 
 ## API Routes
 
-- `GET /api/auth/user` — Current user auth state
-- `GET /api/users/me` — Current user profile with XP/level
-- `PATCH /api/users/me` — Update username/display name
-- `GET /api/users/me/achievements` — User badges
-- `GET /api/trash-spots` — List spots (filterable by bounds/status)
-- `POST /api/trash-spots` — Report new trash spot
-- `GET /api/trash-spots/:id` — Spot detail with cleanups
-- `POST /api/trash-spots/:id/vote` — Confirm/dispute a spot
-- `POST /api/cleanups` — Submit cleanup report
-- `POST /api/cleanups/:id/verify` — Vote to verify cleanup
-- `GET /api/leaderboard` — Global or team leaderboard
-- `GET /api/teams` — List teams
-- `POST /api/teams` — Create team
-- `POST /api/teams/:id/join` — Join team
-- `POST /api/teams/:id/leave` — Leave team
-- `POST /api/storage/uploads/request-url` — Get presigned upload URL
+```
+GET  /api/auth/user                       Current auth state
+GET  /api/users/me                        Current user profile (createdAt → new Date())
+PATCH /api/users/me                       Update username/displayName/homeLat/homeLng
+GET  /api/users/me/achievements           User badges
+GET  /api/users/:id                       Public user profile
+GET  /api/trash-spots                     List spots
+POST /api/trash-spots                     Report new spot (+25 XP)
+GET  /api/trash-spots/:id                 Spot detail
+POST /api/trash-spots/:id/vote            Vote on spot (unique constraint)
+POST /api/cleanups                        Submit cleanup report
+GET  /api/cleanups/pending                Cleanups awaiting verification (VerifyPage)
+POST /api/cleanups/:id/verify             Vote to verify cleanup (+10 XP to voter)
+GET  /api/leaderboard                     ?type=global or ?type=team&teamId=X
+GET  /api/teams                           List teams
+POST /api/teams                           Create team
+POST /api/teams/:id/join                  Join team
+POST /api/teams/:id/leave                 Leave team
+POST /api/storage/uploads/request-url     Presigned GCS upload URL
+```
 
-## Gamification Logic
+## Key Bug Fixes (all resolved)
 
-XP per action:
-- Report trash: +25 XP
-- Cleanup verified (low): +50 XP
-- Cleanup verified (medium): +150 XP
-- Cleanup verified (high): +300 XP
-- First cleaner bonus: 2x XP
-- Achievement unlocks: 100–2000 XP depending on achievement
+1. `ensureAchievementsExist()` called on server startup — "Achievements seeded" in logs
+2. Streak tracking: increments daily, resets if gap > 1 day
+3. First-cleaner 2× XP: stored via `isFirstCleaner` column, applied on verify
+4. `xpAwarded` uses `spot.xpReward` (not hardcoded 150)
+5. XP toast on report: "+25 XP" (not "+50 XP")
+6. Duplicate votes prevented with unique DB indexes
+7. `homeLat`/`homeLng`/`lastActivityAt` on users, `isFirstCleaner` on cleanup_reports
+8. Profile `createdAt` Zod 500 error fixed: `new Date(user.created_at)` before parse
+9. Demo mode: full session-only data with DemoContext + sessionStorage
+10. Team leaderboard: passes `profile.teamId` from fetched profile
+11. Verify tab: VerifyPage built with before/after photos + vote buttons
+
+## Profile Query Guard Pattern
+
+All protected queries use the enabled guard to prevent race conditions:
+```tsx
+useGetMyProfile({ query: { enabled: isAuthenticated && !isLoading && !isDemoMode } } as any)
+```
+
+## E2E Tests
+
+All tests pass (validated via Playwright subagent):
+- Landing page hero, CTAs, sections
+- Demo mode entry → map → profile → leaderboard → report → verify → mobile
+- Real user auth (Replit OIDC mock) → profile loads → leaderboard → team tab → report
+
+## Running Locally
+
+```bash
+pnpm install
+pnpm --filter @workspace/api-server run dev    # API on $PORT (8080)
+pnpm --filter @workspace/clean-mauritius run dev  # Frontend on $PORT
+```

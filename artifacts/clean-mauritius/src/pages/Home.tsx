@@ -4,41 +4,37 @@ import { useLocation, Link } from "wouter";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/Button";
 import { motion } from "framer-motion";
+import { useDemo } from "@/contexts/DemoContext";
 import {
   Loader2, Leaf, MapPin, Trophy, Recycle, School, Globe,
-  Building2, Mail, Info, ExternalLink
+  Building2, Mail, Info, ExternalLink, FlaskConical
 } from "lucide-react";
 
 const PARTNERS = [
   {
-    name: "Your Logo Here",
     category: "Waste Management",
     desc: "Partner with us and be seen by thousands of island-wide users committed to a cleaner Mauritius.",
-    placeholder: true,
   },
   {
-    name: "Your Logo Here",
     category: "Environmental NGO",
     desc: "Align your brand with one of the most impactful grassroots clean-up movements in the Indian Ocean.",
-    placeholder: true,
   },
   {
-    name: "Your Logo Here",
     category: "Tourism & Hospitality",
     desc: "Show your guests that your business cares about the island they travelled to enjoy.",
-    placeholder: true,
   },
 ];
 
 export default function Home() {
   const { isAuthenticated, isLoading, login } = useAuth();
+  const { isDemoMode, enterDemoMode } = useDemo();
   const [, setLocation] = useLocation();
 
   useEffect(() => {
-    if (!isLoading && isAuthenticated) {
+    if (!isLoading && (isAuthenticated || isDemoMode)) {
       setLocation("/map");
     }
-  }, [isLoading, isAuthenticated, setLocation]);
+  }, [isLoading, isAuthenticated, isDemoMode, setLocation]);
 
   if (isLoading) {
     return (
@@ -48,7 +44,12 @@ export default function Home() {
     );
   }
 
-  if (isAuthenticated) return null;
+  if (isAuthenticated || isDemoMode) return null;
+
+  const handleTryDemo = () => {
+    enterDemoMode();
+    setLocation("/map");
+  };
 
   return (
     <div className="min-h-screen relative flex flex-col overflow-x-hidden bg-foreground">
@@ -94,12 +95,26 @@ export default function Home() {
             >
               Play & Save The Island
             </Button>
-            <Link href="/about">
-              <button className="flex items-center gap-2 text-white/80 hover:text-white font-semibold transition-colors text-base">
-                <Info size={18} /> Learn More
-              </button>
-            </Link>
+
+            <Button
+              onClick={handleTryDemo}
+              size="lg"
+              variant="outline"
+              className="text-lg px-8 py-6 rounded-3xl bg-white/10 border-white/30 text-white hover:bg-white/20 backdrop-blur-sm gap-2"
+            >
+              <FlaskConical size={20} /> Try Demo First
+            </Button>
           </div>
+
+          <p className="text-white/50 text-sm mt-4 max-w-xs">
+            Demo mode lets you explore everything with temporary session data — no account needed.
+          </p>
+
+          <Link href="/about">
+            <button className="flex items-center gap-2 text-white/60 hover:text-white/90 font-semibold transition-colors text-sm mt-8">
+              <Info size={15} /> Learn More
+            </button>
+          </Link>
         </motion.div>
       </div>
 
@@ -116,7 +131,7 @@ export default function Home() {
               </div>
               <div className="text-left">
                 <h3 className="font-bold text-lg text-foreground">1. Spot & Report</h3>
-                <p className="text-sm text-muted-foreground mt-1">Found trash? Pin it on the map with a quick photo and GPS.</p>
+                <p className="text-sm text-muted-foreground mt-1">Found trash? Pin it on the map with a quick photo and GPS. Earn 25 XP instantly.</p>
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -125,7 +140,7 @@ export default function Home() {
               </div>
               <div className="text-left">
                 <h3 className="font-bold text-lg text-foreground">2. Clean Up</h3>
-                <p className="text-sm text-muted-foreground mt-1">Go to any active pin, clean the area, and snap an "after" photo.</p>
+                <p className="text-sm text-muted-foreground mt-1">Go to any active pin, clean the area, and snap an "after" photo. The community verifies it.</p>
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -134,7 +149,7 @@ export default function Home() {
               </div>
               <div className="text-left">
                 <h3 className="font-bold text-lg text-foreground">3. Earn XP</h3>
-                <p className="text-sm text-muted-foreground mt-1">Level up, unlock badges, and compete with schools & teams.</p>
+                <p className="text-sm text-muted-foreground mt-1">Level up, unlock achievement badges, and compete with schools and teams island-wide.</p>
               </div>
             </div>
           </div>
@@ -174,7 +189,7 @@ export default function Home() {
               Support a Cleaner Mauritius
             </h2>
             <p className="text-muted-foreground max-w-2xl mx-auto text-base leading-relaxed">
-              We are actively looking for sponsors and partners who share our vision — waste management companies, environmental organisations, tourism businesses, hotels, and government bodies. Together we can scale this movement island-wide.
+              We are actively looking for sponsors and partners — waste management companies, environmental organisations, tourism businesses, hotels, and government bodies. Together we can scale this movement island-wide.
             </p>
           </div>
 
@@ -185,7 +200,7 @@ export default function Home() {
                 className="border-2 border-dashed border-border rounded-2xl p-6 flex flex-col items-center text-center gap-3 hover:border-primary/40 hover:bg-primary/3 transition-all"
               >
                 <div className="w-20 h-20 bg-muted rounded-xl flex items-center justify-center text-muted-foreground text-xs font-bold uppercase tracking-wider">
-                  {p.name}
+                  Your Logo
                 </div>
                 <div className="text-xs font-bold text-primary uppercase tracking-wider">{p.category}</div>
                 <p className="text-sm text-muted-foreground leading-relaxed">{p.desc}</p>
@@ -197,7 +212,7 @@ export default function Home() {
             <div className="flex-1">
               <h3 className="text-xl md:text-2xl font-display font-black mb-3">Interested in Partnering?</h3>
               <p className="text-muted-foreground leading-relaxed text-sm md:text-base">
-                Partners receive brand visibility on the app and QR posters distributed across Mauritius, a dedicated team/organisation profile, impact reports showing spots cleaned in your name, and the ability to sponsor XP rewards for specific cleanup challenges.
+                Partners receive brand visibility on the app and QR posters, a dedicated organisation profile, impact reports showing spots cleaned in your name, and the ability to sponsor XP rewards for specific cleanup challenges.
               </p>
             </div>
             <a

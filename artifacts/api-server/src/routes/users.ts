@@ -45,7 +45,7 @@ router.get("/users/me", async (req, res): Promise<void> => {
     teamName: user.team_name,
     homeLat: user.home_lat ? Number(user.home_lat) : null,
     homeLng: user.home_lng ? Number(user.home_lng) : null,
-    createdAt: user.created_at,
+    createdAt: new Date(user.created_at),
   }));
 });
 
@@ -81,7 +81,7 @@ router.patch("/users/me", async (req, res): Promise<void> => {
     teamName: user.team_name,
     homeLat: user.home_lat ? Number(user.home_lat) : null,
     homeLng: user.home_lng ? Number(user.home_lng) : null,
-    createdAt: user.created_at,
+    createdAt: new Date(user.created_at),
   }));
 });
 
@@ -119,7 +119,7 @@ router.get("/users/:userId", async (req, res): Promise<void> => {
     streakDays: user.streak_days,
     teamId: user.team_id,
     teamName: user.team_name,
-    createdAt: user.created_at,
+    createdAt: new Date(user.created_at),
   }));
 });
 

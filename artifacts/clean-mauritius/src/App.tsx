@@ -12,18 +12,28 @@ import ProfilePage from "@/pages/ProfilePage";
 import LeaderboardPage from "@/pages/LeaderboardPage";
 import TeamsPage from "@/pages/TeamsPage";
 import AboutPage from "@/pages/AboutPage";
+import VerifyPage from "@/pages/VerifyPage";
 import NotFound from "@/pages/not-found";
 
 import { Layout } from "@/components/Layout";
 import { useAuth } from "@workspace/replit-auth-web";
+import { DemoProvider, useDemo } from "@/contexts/DemoContext";
 import { Loader2 } from "lucide-react";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 30_000,
+    },
+  },
+});
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
+  const { isDemoMode } = useDemo();
 
-  if (isLoading) {
+  if (isLoading && !isDemoMode) {
     return (
       <div className="flex min-h-screen w-full items-center justify-center bg-background">
         <Loader2 className="w-12 h-12 text-primary animate-spin" />
@@ -31,7 +41,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !isDemoMode) {
     window.location.href = import.meta.env.BASE_URL;
     return null;
   }
@@ -41,7 +51,8 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
 function AboutLayout() {
   const { isAuthenticated } = useAuth();
-  if (isAuthenticated) {
+  const { isDemoMode } = useDemo();
+  if (isAuthenticated || isDemoMode) {
     return (
       <Layout>
         <AboutPage />
@@ -78,6 +89,9 @@ function Router() {
       <Route path="/teams">
         <ProtectedRoute><TeamsPage /></ProtectedRoute>
       </Route>
+      <Route path="/verify">
+        <ProtectedRoute><VerifyPage /></ProtectedRoute>
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -87,10 +101,12 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
+        <DemoProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+        </DemoProvider>
       </TooltipProvider>
     </QueryClientProvider>
   );

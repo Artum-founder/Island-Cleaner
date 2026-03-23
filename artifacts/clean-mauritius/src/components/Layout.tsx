@@ -1,7 +1,9 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
-import { Map, PlusCircle, Trophy, User, Users, LogOut, Info } from "lucide-react";
+import { Map, PlusCircle, Trophy, User, Users, LogOut, Info, ShieldCheck } from "lucide-react";
 import { useAuth } from "@workspace/replit-auth-web";
+import { useDemo } from "@/contexts/DemoContext";
+import { DemoBanner } from "@/components/DemoBanner";
 import { motion } from "framer-motion";
 
 function NavItem({ href, icon, label }: { href: string; icon: React.ReactNode; label: string }) {
@@ -28,7 +30,8 @@ function NavItem({ href, icon, label }: { href: string; icon: React.ReactNode; l
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const { logout } = useAuth();
+  const { logout, isAuthenticated } = useAuth();
+  const { isDemoMode, exitDemoMode } = useDemo();
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen bg-background text-foreground overflow-hidden">
@@ -44,21 +47,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <NavItem href="/report" icon={<PlusCircle size={24} />} label="Report Trash" />
           <NavItem href="/leaderboard" icon={<Trophy size={24} />} label="Leaderboard" />
           <NavItem href="/teams" icon={<Users size={24} />} label="Teams" />
+          <NavItem href="/verify" icon={<ShieldCheck size={24} />} label="Verify" />
           <NavItem href="/profile" icon={<User size={24} />} label="My Profile" />
           <NavItem href="/about" icon={<Info size={24} />} label="About" />
         </div>
 
-        <button
-          onClick={logout}
-          className="flex items-center space-x-4 px-5 py-4 mt-auto text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-2xl font-bold transition-colors"
-        >
-          <LogOut size={24} />
-          <span>Sign Out</span>
-        </button>
+        {isDemoMode ? (
+          <button
+            onClick={() => exitDemoMode()}
+            className="flex items-center space-x-4 px-5 py-4 mt-auto text-muted-foreground hover:text-amber-600 hover:bg-amber-50 rounded-2xl font-bold transition-colors"
+          >
+            <LogOut size={24} />
+            <span>Exit Demo</span>
+          </button>
+        ) : isAuthenticated ? (
+          <button
+            onClick={logout}
+            className="flex items-center space-x-4 px-5 py-4 mt-auto text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-2xl font-bold transition-colors"
+          >
+            <LogOut size={24} />
+            <span>Sign Out</span>
+          </button>
+        ) : null}
       </nav>
 
       {/* Main Content */}
       <main className="flex-1 relative flex flex-col h-screen md:h-auto pb-20 md:pb-0 overflow-y-auto bg-slate-50/50">
+        <DemoBanner />
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -74,9 +89,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <NavItem href="/map" icon={<Map size={22} />} label="Map" />
         <NavItem href="/report" icon={<PlusCircle size={22} />} label="Report" />
         <NavItem href="/leaderboard" icon={<Trophy size={22} />} label="Rank" />
-        <NavItem href="/teams" icon={<Users size={22} />} label="Teams" />
+        <NavItem href="/verify" icon={<ShieldCheck size={22} />} label="Verify" />
         <NavItem href="/profile" icon={<User size={22} />} label="Profile" />
-        <NavItem href="/about" icon={<Info size={22} />} label="About" />
       </nav>
     </div>
   );
