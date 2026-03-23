@@ -94,7 +94,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.2 }}
-            className="absolute inset-x-0 top-0 bottom-16 md:bottom-0"
+            className="absolute inset-x-0 top-0 md:bottom-0"
+            style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))' }}
           >
             {children}
           </motion.div>

@@ -341,8 +341,8 @@ export default function MapPage() {
         </MapContainer>
       </div>
 
-      {/* Report FAB */}
-      <div className="absolute bottom-4 right-4 z-[400]">
+      {/* Report FAB — positioned above the fixed bottom nav with safe-area clearance */}
+      <div className="absolute right-4 z-[400]" style={{ bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))' }}>
         <Link href="/report">
           <button className="group flex items-center justify-center w-16 h-16 bg-primary text-primary-foreground rounded-full shadow-[0_10px_25px_rgba(34,197,94,0.6)] hover:scale-105 active:scale-95 transition-all duration-300">
             <PlusCircle size={32} className="group-hover:rotate-90 transition-transform duration-300" />
