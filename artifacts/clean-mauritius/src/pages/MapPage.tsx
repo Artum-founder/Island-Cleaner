@@ -14,8 +14,9 @@ import { useListTrashSpots, useGetMyProfile } from "@workspace/api-client-react"
 import { useAuth } from "@workspace/replit-auth-web";
 import { useDemo } from "@/contexts/DemoContext";
 import { Link } from "wouter";
-import { PlusCircle, Filter, FlaskConical, LocateFixed, MapPin, X } from "lucide-react";
+import { PlusCircle, Filter, FlaskConical, LocateFixed, MapPin, X, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { SpotDetailSheet } from "@/components/SpotDetailSheet";
 
 // ── Platform detection ─────────────────────────────────────────────────────
 function detectPlatform(): "ios" | "android" | "desktop" {
@@ -230,6 +231,8 @@ export default function MapPage() {
   const { isDemoMode, demoUser } = useDemo();
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [showFilter, setShowFilter] = useState(false);
+
+  const [selectedSpot, setSelectedSpot] = useState<any | null>(null);
 
   const [gpsLocation, setGpsLocation] = useState<[number, number] | null>(null);
   // 'unknown' = not yet queried, 'prompt' = will ask, 'granted' = allowed, 'denied' = blocked
@@ -454,62 +457,41 @@ export default function MapPage() {
           {visibleSpots.map((spot) => {
             const isDemo = "isDemo" in spot && spot.isDemo === true;
             const spotId = String(spot.id);
+            const isCleaned = spot.status === "cleaned";
             return (
               <Marker
                 key={`${isDemo ? "demo" : "real"}-${spotId}`}
                 position={[spot.latitude, spot.longitude]}
                 icon={getMarkerIcon(spot.severity, spot.status, isDemo)}
               >
-                <Popup maxWidth={280} className="clean-popup">
-                  <div className="font-sans">
-                    {isDemo && (
-                      <div className="flex items-center gap-1 text-amber-600 text-xs font-bold mb-2 bg-amber-50 px-2 py-1 rounded-md">
-                        <FlaskConical size={11} /> Demo spot (session only)
-                      </div>
-                    )}
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div>
-                        <p className="font-bold text-base leading-tight">{spot.title || "Reported Trash"}</p>
-                        <span
-                          className={`inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wide ${
-                            spot.status === "cleaned"
-                              ? "bg-green-100 text-green-700"
-                              : spot.severity === "high"
-                              ? "bg-red-100 text-red-700"
-                              : spot.severity === "medium"
-                              ? "bg-orange-100 text-orange-700"
-                              : "bg-green-50 text-green-600"
-                          }`}
-                        >
-                          {spot.status === "cleaned" ? "✓ Cleaned" : spot.severity}
-                        </span>
-                      </div>
-                      <div className="shrink-0 bg-primary/10 text-primary font-black text-sm px-2 py-1 rounded-xl whitespace-nowrap">
+                <Popup maxWidth={260} className="clean-popup">
+                  <div className="font-sans py-0.5">
+                    {/* Title + XP */}
+                    <div className="flex items-start justify-between gap-2 mb-1.5">
+                      <p className="font-bold text-sm leading-snug flex-1">{spot.title || "Reported Trash"}</p>
+                      <span className="shrink-0 bg-primary/10 text-primary font-black text-xs px-2 py-1 rounded-lg whitespace-nowrap">
                         +{spot.xpReward ?? 150} XP
-                      </div>
+                      </span>
                     </div>
 
-                    {spot.description && (
-                      <p className="text-xs text-gray-500 mb-3 leading-relaxed">{spot.description}</p>
-                    )}
+                    {/* Severity / status chip */}
+                    <span className={`inline-block mb-2.5 text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wide ${
+                      isCleaned ? "bg-green-100 text-green-700"
+                      : spot.severity === "high" ? "bg-red-100 text-red-700"
+                      : spot.severity === "medium" ? "bg-orange-100 text-orange-700"
+                      : "bg-green-50 text-green-600"
+                    }`}>
+                      {isCleaned ? "✓ Cleaned" : spot.severity}
+                    </span>
 
-                    {spot.status !== "cleaned" ? (
-                      isDemo && "isDemo" in spot ? (
-                        <div className="w-full py-1.5 bg-amber-50 text-amber-700 text-center font-bold text-xs rounded-xl border border-amber-200">
-                          Demo spot — explore real spots to clean up!
-                        </div>
-                      ) : (
-                        <Link href={`/cleanup/${spot.id}`}>
-                          <Button className="w-full shadow-none" size="sm">
-                            Clean This Up!
-                          </Button>
-                        </Link>
-                      )
-                    ) : (
-                      <div className="w-full py-1.5 bg-green-50 text-green-700 text-center font-bold text-xs rounded-xl border border-green-200">
-                        ✨ Already Cleaned — Great Work!
-                      </div>
-                    )}
+                    {/* View Details button — opens full sheet */}
+                    <button
+                      onClick={() => setSelectedSpot(spot)}
+                      className="w-full flex items-center justify-between bg-muted/70 hover:bg-muted rounded-xl px-3 py-2 text-sm font-semibold transition-colors"
+                    >
+                      <span>See Full Details</span>
+                      <ChevronRight size={15} className="text-muted-foreground" />
+                    </button>
                   </div>
                 </Popup>
               </Marker>
@@ -527,8 +509,16 @@ export default function MapPage() {
         </Link>
       </div>
 
+      {/* Spot detail sheet — slides up when a spot is selected */}
+      {selectedSpot && (
+        <SpotDetailSheet
+          spot={selectedSpot}
+          onClose={() => setSelectedSpot(null)}
+        />
+      )}
+
       {/* Location denied bottom sheet */}
-      {showDeniedSheet && (
+      {showDeniedSheet && !selectedSpot && (
         <LocationDeniedSheet
           onRetry={handleRetry}
           onDismiss={() => setShowDeniedSheet(false)}
