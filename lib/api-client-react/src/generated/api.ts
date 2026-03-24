@@ -1593,6 +1593,69 @@ export const useVoteOnSpot = <
 };
 
 /**
+ * @summary Delete a trash spot report (reporter only)
+ */
+export const getDeleteTrashSpotUrl = (spotId: number) => {
+  return `/api/trash-spots/${spotId}`;
+};
+
+export const deleteTrashSpot = async (
+  spotId: number,
+  options?: RequestInit,
+): Promise<{ success: boolean }> => {
+  return customFetch<{ success: boolean }>(getDeleteTrashSpotUrl(spotId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteTrashSpotMutationOptions = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTrashSpot>>,
+    TError,
+    { spotId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteTrashSpot>>,
+  TError,
+  { spotId: number },
+  TContext
+> => {
+  const mutationKey = ["deleteTrashSpot"];
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  return {
+    mutationKey,
+    mutationFn: ({ spotId }) => deleteTrashSpot(spotId, requestOptions),
+    ...mutationOptions,
+  };
+};
+
+export const useDeleteTrashSpot = <
+  TError = ErrorType<ErrorEnvelope>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteTrashSpot>>,
+    TError,
+    { spotId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteTrashSpot>>,
+  TError,
+  { spotId: number },
+  TContext
+> => {
+  return useMutation(getDeleteTrashSpotMutationOptions(options));
+};
+
+/**
  * @summary Submit a cleanup report for a trash spot
  */
 export const getSubmitCleanupUrl = () => {

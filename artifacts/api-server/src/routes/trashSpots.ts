@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, and, gte, lte, sql } from "drizzle-orm";
-import { db, trashSpotsTable, trashSpotVotesTable, usersTable } from "@workspace/db";
+import { db, trashSpotsTable, trashSpotVotesTable, cleanupReportsTable, cleanupVotesTable, usersTable } from "@workspace/db";
 import {
   ListTrashSpotsQueryParams,
   ListTrashSpotsResponse,
@@ -9,6 +9,7 @@ import {
   GetTrashSpotResponse,
   VoteOnSpotBody,
   VoteOnSpotParams,
+  DeleteTrashSpotParams,
 } from "@workspace/api-zod";
 import { awardXP, checkAchievements, updateStreak } from "../lib/gamification";
 
@@ -151,6 +152,50 @@ router.post("/trash-spots/:spotId/vote", async (req, res): Promise<void> => {
   }
   const [spot] = await db.select().from(trashSpotsTable).where(eq(trashSpotsTable.id, spotId));
   res.json(spotToJson(spot));
+});
+
+router.delete("/trash-spots/:spotId", async (req, res): Promise<void> => {
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const paramsResult = DeleteTrashSpotParams.safeParse(req.params);
+  if (!paramsResult.success) {
+    res.status(400).json({ error: paramsResult.error.message });
+    return;
+  }
+  const { spotId } = paramsResult.data;
+
+  const [spot] = await db.select().from(trashSpotsTable).where(eq(trashSpotsTable.id, spotId));
+  if (!spot) {
+    res.status(404).json({ error: "Trash spot not found" });
+    return;
+  }
+
+  if (String(spot.reportedBy) !== String(req.user.id)) {
+    res.status(403).json({ error: "You can only delete your own reports" });
+    return;
+  }
+
+  // Cascade delete: votes on cleanups → cleanups → spot votes → spot
+  const cleanups = await db.select({ id: cleanupReportsTable.id })
+    .from(cleanupReportsTable)
+    .where(eq(cleanupReportsTable.spotId, spotId));
+
+  for (const cleanup of cleanups) {
+    await db.delete(cleanupVotesTable).where(eq(cleanupVotesTable.cleanupId, cleanup.id));
+  }
+  await db.delete(cleanupReportsTable).where(eq(cleanupReportsTable.spotId, spotId));
+  await db.delete(trashSpotVotesTable).where(eq(trashSpotVotesTable.spotId, spotId));
+  await db.delete(trashSpotsTable).where(eq(trashSpotsTable.id, spotId));
+
+  // Decrement reporter's count (floor at 0)
+  await db.update(usersTable)
+    .set({ totalReports: sql`GREATEST(${usersTable.totalReports} - 1, 0)` })
+    .where(eq(usersTable.id, spot.reportedBy));
+
+  res.json({ success: true });
 });
 
 export default router;

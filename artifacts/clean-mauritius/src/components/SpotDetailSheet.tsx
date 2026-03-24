@@ -1,7 +1,7 @@
-import React from "react";
-import { X, MapPin, CheckCircle, Clock, Users, Trash2, FlaskConical, ChevronRight } from "lucide-react";
+import React, { useState } from "react";
+import { X, MapPin, CheckCircle, Clock, Users, Trash2, FlaskConical, ChevronRight, AlertTriangle, Loader2 } from "lucide-react";
 import { Link } from "wouter";
-import { useGetTrashSpot } from "@workspace/api-client-react";
+import { useGetTrashSpot, useDeleteTrashSpot } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/Button";
 import { getImageUrl } from "@/lib/utils";
 
@@ -41,6 +41,8 @@ type SelectedSpot = DemoSpot | RealSpot;
 interface Props {
   spot: SelectedSpot;
   onClose: () => void;
+  onDelete?: () => void;
+  currentUserId?: string | null;
 }
 
 const SEVERITY_CONFIG = {
@@ -59,13 +61,35 @@ function timeAgo(dateStr: string) {
   return `${Math.floor(days / 30)}mo ago`;
 }
 
-function RealSpotContent({ spotId, baseSpot, onClose }: { spotId: number; baseSpot: RealSpot; onClose: () => void }) {
+function RealSpotContent({
+  spotId,
+  baseSpot,
+  onClose,
+  onDelete,
+  currentUserId,
+}: {
+  spotId: number;
+  baseSpot: RealSpot;
+  onClose: () => void;
+  onDelete?: () => void;
+  currentUserId?: string | null;
+}) {
   const { data: detail, isLoading } = useGetTrashSpot(spotId);
+  const { mutateAsync: deleteSpot, isPending: isDeleting } = useDeleteTrashSpot();
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const spot = detail ?? baseSpot;
   const sev = SEVERITY_CONFIG[spot.severity as keyof typeof SEVERITY_CONFIG] ?? SEVERITY_CONFIG.medium;
   const isCleaned = spot.status === "cleaned";
   const cleanups = (detail as any)?.cleanups ?? [];
+
+  const isOwner = currentUserId != null && String(currentUserId) === String(spot.reportedBy);
+
+  const handleDelete = async () => {
+    await deleteSpot({ spotId });
+    onClose();
+    onDelete?.();
+  };
 
   return (
     <>
@@ -170,6 +194,44 @@ function RealSpotContent({ spotId, baseSpot, onClose }: { spotId: number; baseSp
             </div>
           </div>
         )}
+
+        {/* Delete — owner only */}
+        {isOwner && (
+          <div className="mb-3">
+            {confirmDelete ? (
+              <div className="bg-red-50 border border-red-200 rounded-xl p-3 flex flex-col gap-2">
+                <div className="flex items-center gap-2 text-red-700">
+                  <AlertTriangle size={15} className="shrink-0" />
+                  <p className="text-sm font-semibold">Delete this report for everyone?</p>
+                </div>
+                <p className="text-xs text-red-600/80">This cannot be undone. The spot will be removed from the map globally.</p>
+                <div className="flex gap-2 mt-1">
+                  <button
+                    onClick={handleDelete}
+                    disabled={isDeleting}
+                    className="flex-1 py-2 bg-red-600 text-white text-sm font-bold rounded-lg flex items-center justify-center gap-1.5 disabled:opacity-60"
+                  >
+                    {isDeleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                    {isDeleting ? "Deleting…" : "Yes, delete it"}
+                  </button>
+                  <button
+                    onClick={() => setConfirmDelete(false)}
+                    className="flex-1 py-2 bg-muted text-foreground text-sm font-bold rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setConfirmDelete(true)}
+                className="flex items-center gap-1.5 text-xs font-semibold text-destructive hover:text-red-700 transition-colors"
+              >
+                <Trash2 size={13} /> Delete my report
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* CTA */}
@@ -263,7 +325,7 @@ function DemoSpotContent({ spot, onClose }: { spot: DemoSpot; onClose: () => voi
   );
 }
 
-export function SpotDetailSheet({ spot, onClose }: Props) {
+export function SpotDetailSheet({ spot, onClose, onDelete, currentUserId }: Props) {
   const isDemo = "isDemo" in spot && spot.isDemo === true;
 
   return (
@@ -287,7 +349,13 @@ export function SpotDetailSheet({ spot, onClose }: Props) {
         {isDemo ? (
           <DemoSpotContent spot={spot as DemoSpot} onClose={onClose} />
         ) : (
-          <RealSpotContent spotId={(spot as RealSpot).id} baseSpot={spot as RealSpot} onClose={onClose} />
+          <RealSpotContent
+            spotId={(spot as RealSpot).id}
+            baseSpot={spot as RealSpot}
+            onClose={onClose}
+            onDelete={onDelete}
+            currentUserId={currentUserId}
+          />
         )}
       </div>
     </>

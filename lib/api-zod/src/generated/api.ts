@@ -311,6 +311,17 @@ export const VoteOnSpotResponse = zod.object({
 });
 
 /**
+ * @summary Delete a trash spot report (reporter only)
+ */
+export const DeleteTrashSpotParams = zod.object({
+  spotId: zod.coerce.number(),
+});
+
+export const DeleteTrashSpotResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
  * @summary Submit a cleanup report for a trash spot
  */
 export const SubmitCleanupBody = zod.object({

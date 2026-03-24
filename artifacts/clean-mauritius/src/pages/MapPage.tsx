@@ -245,7 +245,7 @@ export default function MapPage() {
     query: { enabled: isAuthenticated && !authLoading && !isDemoMode }
   } as any);
 
-  const { data: realSpots, isLoading } = useListTrashSpots();
+  const { data: realSpots, isLoading, refetch: refetchSpots } = useListTrashSpots();
 
   const homeLat = isDemoMode ? (demoUser?.homeLat ?? null) : (profile?.homeLat ?? null);
   const homeLng = isDemoMode ? (demoUser?.homeLng ?? null) : (profile?.homeLng ?? null);
@@ -545,6 +545,11 @@ export default function MapPage() {
         <SpotDetailSheet
           spot={selectedSpot}
           onClose={() => setSelectedSpot(null)}
+          currentUserId={isAuthenticated && !isDemoMode ? (profile?.id ?? null) : null}
+          onDelete={() => {
+            setSelectedSpot(null);
+            refetchSpots();
+          }}
         />
       )}
 
