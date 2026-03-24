@@ -14,7 +14,7 @@ import { useListTrashSpots, useGetMyProfile } from "@workspace/api-client-react"
 import { useAuth } from "@workspace/replit-auth-web";
 import { useDemo } from "@/contexts/DemoContext";
 import { Link } from "wouter";
-import { PlusCircle, Filter, FlaskConical, LocateFixed, MapPin, X, ChevronRight } from "lucide-react";
+import { PlusCircle, Filter, FlaskConical, LocateFixed, MapPin, X, ChevronRight, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SpotDetailSheet } from "@/components/SpotDetailSheet";
 
@@ -229,7 +229,7 @@ type StatusFilter = "all" | "active" | "cleaned";
 export default function MapPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { isDemoMode, demoUser } = useDemo();
-  const [filter, setFilter] = useState<StatusFilter>("all");
+  const [filter, setFilter] = useState<StatusFilter>("active");
   const [showFilter, setShowFilter] = useState(false);
 
   const [selectedSpot, setSelectedSpot] = useState<any | null>(null);
@@ -345,25 +345,56 @@ export default function MapPage() {
     <div className="relative w-full h-full bg-slate-100 flex flex-col">
       {/* Floating Header */}
       <div className="absolute top-4 left-4 right-4 z-[400] pointer-events-none">
-        <div className="bg-card/90 backdrop-blur-md p-3 md:p-4 rounded-2xl shadow-lg border border-white/50 flex items-center justify-between pointer-events-auto gap-3">
+        <div className={`backdrop-blur-md p-3 md:p-4 rounded-2xl shadow-lg border flex items-center justify-between pointer-events-auto gap-3 transition-colors duration-300 ${
+          filter === "cleaned"
+            ? "bg-emerald-50/95 border-emerald-200/70"
+            : "bg-card/90 border-white/50"
+        }`}>
           <div>
-            <h2 className="font-bold text-base md:text-lg leading-tight flex items-center gap-2">
-              Active Zones
+            <h2 className={`font-bold text-base md:text-lg leading-tight flex items-center gap-2 ${filter === "cleaned" ? "text-emerald-800" : ""}`}>
+              {filter === "cleaned" ? (
+                <><CheckCheck size={18} className="text-emerald-600" /> Cleaned Spots</>
+              ) : filter === "active" ? (
+                "Active Zones"
+              ) : (
+                "All Spots"
+              )}
               {isDemoMode && (
                 <span className="text-xs font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full flex items-center gap-1">
                   <FlaskConical size={10} /> Demo
                 </span>
               )}
             </h2>
-            <p className="text-xs md:text-sm text-muted-foreground">
-              {isLoading ? "Loading spots…" : `${activeCount} spot${activeCount !== 1 ? "s" : ""} need cleaning`}
+            <p className={`text-xs md:text-sm ${filter === "cleaned" ? "text-emerald-700/70" : "text-muted-foreground"}`}>
+              {isLoading ? "Loading spots…" : filter === "cleaned"
+                ? `${allSpots.filter(s => s.status === "cleaned").length} verified clean`
+                : `${activeCount} spot${activeCount !== 1 ? "s" : ""} need cleaning`
+              }
             </p>
           </div>
           <div className="flex items-center gap-2">
+            {/* Cleaned Map toggle */}
+            <button
+              onClick={() => setFilter(f => f === "cleaned" ? "active" : "cleaned")}
+              title={filter === "cleaned" ? "Show active spots" : "Show cleaned spots map"}
+              className={`h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-bold transition-colors ${
+                filter === "cleaned"
+                  ? "bg-emerald-600 text-white"
+                  : "bg-muted/60 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700"
+              }`}
+            >
+              <CheckCheck size={14} />
+              <span className="hidden sm:inline">{filter === "cleaned" ? "Cleaned" : "Cleaned"}</span>
+            </button>
+
             <div className="relative">
               <button
                 onClick={() => setShowFilter((v) => !v)}
-                className="w-9 h-9 rounded-full bg-muted/60 hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+                  filter === "cleaned"
+                    ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
+                    : "bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground"
+                }`}
               >
                 <Filter size={16} />
               </button>

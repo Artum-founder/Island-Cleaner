@@ -1,8 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Link } from "wouter";
 import { useGetMyProfile, useGetMyAchievements, useUpdateMyProfile } from "@workspace/api-client-react";
 import { useAuth } from "@workspace/replit-auth-web";
 import { useDemo } from "@/contexts/DemoContext";
+import { useUpload } from "@workspace/object-storage-web";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -10,7 +11,7 @@ import {
   Loader2, Trash2, MapPin, Award, Zap, Settings, CheckCircle,
   LocateFixed, X, UserPlus, FlaskConical, Trophy, Users, Target,
   Star, TrendingUp, Leaf, Globe, Bell, BellOff, ChevronRight,
-  Calendar, Shield, Flame, BarChart3, Heart
+  Calendar, Shield, Flame, BarChart3, Heart, Camera
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { getImageUrl } from "@/lib/utils";
@@ -433,6 +434,26 @@ export default function ProfilePage() {
     query: { enabled: isAuthenticated && !isLoading && !isDemoMode }
   } as any);
   const { mutateAsync: updateProfile, isPending: isSaving } = useUpdateMyProfile();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarUploading, setAvatarUploading] = useState(false);
+
+  const { uploadFile } = useUpload({
+    onSuccess: async (res) => {
+      await updateProfile({ body: { profileImageUrl: res.objectPath } });
+      setAvatarUploading(false);
+      refetch();
+    },
+    onError: () => setAvatarUploading(false),
+  });
+
+  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setAvatarPreview(URL.createObjectURL(file));
+    setAvatarUploading(true);
+    uploadFile(file);
+  };
 
   const [editingDisplay, setEditingDisplay] = useState(false);
   const [displayName, setDisplayName] = useState("");
@@ -464,7 +485,7 @@ export default function ProfilePage() {
   const progress = Math.min(100, (profile.xp / nextLevelXP) * 100);
 
   const handleSaveDisplayName = async () => {
-    await updateProfile({ body: { displayName } } as any);
+    await updateProfile({ body: { displayName } });
     setEditingDisplay(false);
     refetch();
   };
@@ -476,18 +497,18 @@ export default function ProfilePage() {
         const lat = pos.coords.latitude;
         const lng = pos.coords.longitude;
         setHomeCoords({ lat, lng });
-        await updateProfile({ body: { homeLat: lat, homeLng: lng } as any } as any);
+        await updateProfile({ body: { homeLat: lat, homeLng: lng } });
         setHomeStatus("saved");
         refetch();
         setTimeout(() => setHomeStatus("idle"), 3000);
       },
       () => setHomeStatus("idle"),
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: false, timeout: 10000 }
     );
   };
 
   const handleClearHomeSpot = async () => {
-    await updateProfile({ body: { homeLat: null, homeLng: null } as any } as any);
+    await updateProfile({ body: { homeLat: null, homeLng: null } });
     setHomeCoords(null);
     refetch();
   };
@@ -503,8 +524,31 @@ export default function ProfilePage() {
           <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/4" />
           <div className="relative z-10 flex items-center gap-5">
             <div className="relative shrink-0">
-              <img src={getImageUrl(profile.profileImageUrl)} alt="Profile"
-                className="w-20 h-20 rounded-2xl border-2 border-white/40 object-cover shadow-lg" />
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleAvatarFile}
+              />
+              <button
+                onClick={() => avatarInputRef.current?.click()}
+                className="relative group block w-20 h-20 rounded-2xl border-2 border-white/40 overflow-hidden shadow-lg"
+                title="Change profile photo"
+              >
+                <img
+                  src={avatarPreview ?? getImageUrl(profile.profileImageUrl)}
+                  alt="Profile"
+                  className="w-full h-full object-cover"
+                />
+                {/* Camera overlay on hover / uploading */}
+                <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 bg-black/50 ${avatarUploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
+                  {avatarUploading
+                    ? <Loader2 size={22} className="text-white animate-spin" />
+                    : <Camera size={22} className="text-white" />
+                  }
+                </div>
+              </button>
               <div className="absolute -bottom-2 -right-2 bg-amber-400 text-white text-xs font-black px-2 py-0.5 rounded-full border border-white shadow">
                 Lv.{level}
               </div>
@@ -707,6 +751,24 @@ export default function ProfilePage() {
         <div>
           <SectionTitle icon={<Settings size={20} />}>Settings</SectionTitle>
           <Card className="divide-y divide-border">
+            {/* Profile Photo */}
+            <div className="p-4 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                <Camera size={16} className="text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-sm">Profile Photo</p>
+                <p className="text-xs text-muted-foreground">{avatarUploading ? "Uploading…" : "Tap your photo above to change it"}</p>
+              </div>
+              <button
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={avatarUploading}
+                className="text-xs font-bold text-primary hover:underline shrink-0 disabled:opacity-40"
+              >
+                {avatarUploading ? <Loader2 size={12} className="animate-spin" /> : "Change"}
+              </button>
+            </div>
+
             {/* Home Spot */}
             <div className="p-4 flex items-center gap-3">
               <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">

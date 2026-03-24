@@ -149,11 +149,14 @@ export const GetMyProfileResponse = zod.object({
 });
 
 /**
- * @summary Update current user's display name or username
+ * @summary Update current user's display name, username, home location, or profile image
  */
 export const UpdateMyProfileBody = zod.object({
   username: zod.string().optional(),
   displayName: zod.string().optional(),
+  homeLat: zod.number().nullable().optional(),
+  homeLng: zod.number().nullable().optional(),
+  profileImageUrl: zod.string().nullable().optional(),
 });
 
 export const UpdateMyProfileResponse = zod.object({

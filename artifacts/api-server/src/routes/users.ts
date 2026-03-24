@@ -62,8 +62,9 @@ router.patch("/users/me", async (req, res): Promise<void> => {
   const updates: any = {};
   if (parsed.data.username !== undefined) updates.username = parsed.data.username;
   if (parsed.data.displayName !== undefined) updates.displayName = parsed.data.displayName;
-  if ((parsed.data as any).homeLat !== undefined) updates.homeLat = (parsed.data as any).homeLat;
-  if ((parsed.data as any).homeLng !== undefined) updates.homeLng = (parsed.data as any).homeLng;
+  if (parsed.data.homeLat !== undefined) updates.homeLat = parsed.data.homeLat;
+  if (parsed.data.homeLng !== undefined) updates.homeLng = parsed.data.homeLng;
+  if (parsed.data.profileImageUrl !== undefined) updates.profileImageUrl = parsed.data.profileImageUrl;
 
   await db.update(usersTable).set(updates).where(eq(usersTable.id, req.user.id));
   const user = await getUserWithTeam(req.user.id);
