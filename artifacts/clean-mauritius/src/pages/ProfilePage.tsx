@@ -442,9 +442,14 @@ export default function ProfilePage() {
 
   const { uploadFile } = useUpload({
     onSuccess: async (res) => {
-      await updateProfile({ body: { profileImageUrl: res.objectPath } });
-      setAvatarUploading(false);
-      refetch();
+      try {
+        await updateProfile({ body: { profileImageUrl: res.objectPath } });
+        refetch();
+      } catch {
+        // profile save failed — still clear the spinner
+      } finally {
+        setAvatarUploading(false);
+      }
     },
     onError: () => setAvatarUploading(false),
   });
@@ -497,17 +502,23 @@ export default function ProfilePage() {
     setHomeStatus("locating");
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        setHomeCoords({ lat, lng });
-        await updateProfile({ body: { homeLat: lat, homeLng: lng } });
-        setHomeStatus("saved");
-        refetch();
-        setTimeout(() => setHomeStatus("idle"), 3000);
+        try {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          setHomeCoords({ lat, lng });
+          await updateProfile({ body: { homeLat: lat, homeLng: lng } });
+          setHomeStatus("saved");
+          refetch();
+          setTimeout(() => setHomeStatus("idle"), 3000);
+        } catch {
+          setHomeStatus("idle");
+        }
       },
       () => setHomeStatus("idle"),
-      { enableHighAccuracy: false, timeout: 10000 }
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
     );
+    // Safety timeout — if geolocation never fires either callback
+    setTimeout(() => setHomeStatus((s) => s === "locating" ? "idle" : s), 12000);
   };
 
   const handleClearHomeSpot = async () => {
@@ -540,11 +551,19 @@ export default function ProfilePage() {
                 className="relative group block w-20 h-20 rounded-2xl border-2 border-white/40 overflow-hidden shadow-lg"
                 title="Change profile photo"
               >
-                <img
-                  src={avatarPreview ?? getImageUrl(profile.profileImageUrl)}
-                  alt="Profile"
-                  className="w-full h-full object-cover"
-                />
+                {/* Avatar with initials fallback */}
+                {(avatarPreview || profile.profileImageUrl) ? (
+                  <img
+                    src={avatarPreview ?? getImageUrl(profile.profileImageUrl)}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-white/20 text-white text-3xl font-black select-none">
+                    {(profile.displayName || profile.username || "?").slice(0, 1).toUpperCase()}
+                  </div>
+                )}
                 {/* Camera overlay on hover / uploading */}
                 <div className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 bg-black/50 ${avatarUploading ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}>
                   {avatarUploading

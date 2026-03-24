@@ -5,8 +5,12 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function getImageUrl(pathOrUrl: string | null | undefined) {
-  if (!pathOrUrl) return 'https://images.unsplash.com/photo-1618477461853-cf6ed80fbea5?w=800&q=80'; // fallback nature
-  if (pathOrUrl.startsWith('http')) return pathOrUrl;
+// Neutral avatar SVG — no external dependency, no CORS
+export const AVATAR_FALLBACK =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%2316a34a'/%3E%3Ccircle cx='50' cy='38' r='18' fill='white' fill-opacity='0.9'/%3E%3Cellipse cx='50' cy='84' rx='30' ry='22' fill='white' fill-opacity='0.9'/%3E%3C/svg%3E";
+
+export function getImageUrl(pathOrUrl: string | null | undefined): string {
+  if (!pathOrUrl) return AVATAR_FALLBACK;
+  if (pathOrUrl.startsWith('http') || pathOrUrl.startsWith('data:') || pathOrUrl.startsWith('blob:')) return pathOrUrl;
   return pathOrUrl.startsWith('/objects/') ? `/api/storage${pathOrUrl}` : `/api/storage/objects/${pathOrUrl}`;
 }

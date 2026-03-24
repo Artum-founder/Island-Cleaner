@@ -12,6 +12,33 @@ interface Props {
   children: React.ReactNode;
 }
 
+/** Fetch every <img> in the element and replace its src with a data-URL.
+ *  This bypasses canvas taint that would otherwise block html-to-image. */
+async function inlineImages(el: HTMLElement): Promise<void> {
+  const imgs = el.querySelectorAll<HTMLImageElement>("img");
+  await Promise.allSettled(
+    Array.from(imgs).map(async (img) => {
+      const src = img.src;
+      if (!src || src.startsWith("data:") || src.startsWith("blob:")) return;
+      try {
+        const resp = await fetch(src, { mode: "cors", cache: "no-store" });
+        if (!resp.ok) throw new Error("fetch failed");
+        const blob = await resp.blob();
+        const dataUrl = await new Promise<string>((res, rej) => {
+          const fr = new FileReader();
+          fr.onload = () => res(fr.result as string);
+          fr.onerror = rej;
+          fr.readAsDataURL(blob);
+        });
+        img.src = dataUrl;
+      } catch {
+        // If we can't inline, hide to avoid canvas taint
+        img.style.display = "none";
+      }
+    })
+  );
+}
+
 export function ShareModal({ title, filename = "clean-mauritius", onClose, children }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -25,18 +52,24 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
     setGenerating(true);
     setError(false);
     try {
-      // Wait one frame so images have a chance to load
-      await new Promise((r) => setTimeout(r, 120));
+      // Let React paint the card
+      await new Promise((r) => setTimeout(r, 400));
+      // Inline all external images to avoid CORS canvas taint
+      await inlineImages(cardRef.current);
+      // One more frame for the replaced srcs to render
+      await new Promise((r) => setTimeout(r, 150));
       const dataUrl = await toPng(cardRef.current, {
         quality: 1,
         pixelRatio: 2,
-        cacheBust: true,
+        cacheBust: false,
+        skipFonts: false,
       });
       const res = await fetch(dataUrl);
       const b = await res.blob();
       setBlob(b);
       setImageUrl(dataUrl);
-    } catch {
+    } catch (err) {
+      console.error("[ShareModal] toPng failed:", err);
       setError(true);
     } finally {
       setGenerating(false);
@@ -44,8 +77,7 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
   }, []);
 
   useEffect(() => {
-    // Small delay to ensure card images have started loading
-    const t = setTimeout(generate, 300);
+    const t = setTimeout(generate, 200);
     return () => clearTimeout(t);
   }, [generate]);
 
@@ -61,13 +93,8 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
     if (!blob) return;
     const file = new File([blob], `${filename}.png`, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({
-        files: [file],
-        title: "Clean Mauritius",
-        text: CAPTION,
-      });
+      await navigator.share({ files: [file], title: "Clean Mauritius", text: CAPTION });
     } else {
-      // Fallback — just download
       handleDownload();
     }
   };
@@ -81,10 +108,7 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
   return (
     <>
       {/* Backdrop */}
-      <div
-        className="fixed inset-0 z-[900] bg-black/60 backdrop-blur-sm"
-        onClick={onClose}
-      />
+      <div className="fixed inset-0 z-[900] bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
       {/* Sheet */}
       <div
@@ -133,19 +157,12 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
 
           {/* Action buttons */}
           <div className="px-5 py-5 flex flex-col gap-3" style={{ paddingBottom: "calc(20px + env(safe-area-inset-bottom, 0px))" }}>
-            {/* Primary: Share */}
-            <Button
-              className="w-full gap-2"
-              size="lg"
-              onClick={handleShare}
-              disabled={!blob}
-            >
+            <Button className="w-full gap-2" size="lg" onClick={handleShare} disabled={!blob}>
               <Share2 size={18} />
               Share to Instagram / WhatsApp
             </Button>
 
             <div className="flex gap-3">
-              {/* Download */}
               <button
                 onClick={handleDownload}
                 disabled={!imageUrl}
@@ -155,7 +172,6 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
                 Save PNG
               </button>
 
-              {/* Copy caption */}
               <button
                 onClick={handleCopyCaption}
                 className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl border border-border bg-muted/40 text-sm font-bold text-foreground hover:bg-muted transition-colors"
@@ -168,19 +184,17 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
         </div>
       </div>
 
-      {/* Hidden card for rendering (off-screen but in DOM) */}
+      {/* Hidden card for rendering — off-screen in DOM */}
       <div
         style={{
           position: "fixed",
           left: -9999,
-          top: -9999,
+          top: 0,
           pointerEvents: "none",
           zIndex: -1,
         }}
       >
-        <div ref={cardRef}>
-          {children}
-        </div>
+        <div ref={cardRef}>{children}</div>
       </div>
     </>
   );

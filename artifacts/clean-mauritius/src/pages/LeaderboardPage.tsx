@@ -8,6 +8,30 @@ import { getImageUrl } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "wouter";
 
+function Avatar({ src, name, size = 40 }: { src?: string | null; name?: string | null; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  const initials = (name ?? "?").slice(0, 2).toUpperCase();
+  if (broken || !src) {
+    return (
+      <div
+        style={{ width: size, height: size, fontSize: size * 0.38 }}
+        className="rounded-full bg-gradient-to-br from-primary to-green-400 flex items-center justify-center text-white font-black shrink-0 border-2 border-white shadow-sm"
+      >
+        {initials}
+      </div>
+    );
+  }
+  return (
+    <img
+      src={getImageUrl(src)}
+      alt={name ?? "Avatar"}
+      onError={() => setBroken(true)}
+      style={{ width: size, height: size }}
+      className="rounded-full object-cover border-2 border-white shadow-sm shrink-0"
+    />
+  );
+}
+
 export default function LeaderboardPage() {
   const [tab, setTab] = useState<"global" | "team">("global");
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -54,6 +78,36 @@ export default function LeaderboardPage() {
         </div>
       </div>
 
+      {/* My profile strip */}
+      {(profile || isDemoMode) && (
+        <Card className="mb-6 p-4 bg-gradient-to-r from-primary/5 to-transparent border-primary/20">
+          <div className="flex items-center gap-4">
+            <Avatar
+              src={isDemoMode ? null : (profile as any)?.profileImageUrl}
+              name={isDemoMode ? demoUser.displayName : ((profile as any)?.displayName || (profile as any)?.username)}
+              size={48}
+            />
+            <div className="flex-1 min-w-0">
+              <p className="font-black text-foreground truncate">
+                {isDemoMode ? demoUser.displayName : ((profile as any)?.displayName || (profile as any)?.username || "Eco Warrior")}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {isDemoMode
+                  ? `Lv.${demoUser.level} · ${demoUser.xp.toLocaleString()} XP`
+                  : `Lv.${(profile as any)?.level ?? 1} · ${((profile as any)?.xp ?? 0).toLocaleString()} XP`
+                }
+              </p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Your XP</p>
+              <p className="font-black text-primary text-lg">
+                {isDemoMode ? demoUser.xp.toLocaleString() : ((profile as any)?.xp ?? 0).toLocaleString()}
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
+
       {showNoTeamState ? (
         <Card className="p-12 text-center">
           <Users className="w-16 h-16 text-primary/30 mx-auto mb-4" />
@@ -87,8 +141,8 @@ export default function LeaderboardPage() {
                        <span className="text-muted-foreground/50">#{entry.rank}</span>}
                     </div>
 
-                    <div className="w-12 h-12 md:w-14 md:h-14 ml-2 mr-4 rounded-full overflow-hidden border-2 border-white shadow-sm shrink-0">
-                      <img src={getImageUrl(entry.profileImageUrl)} alt="Avatar" className="w-full h-full object-cover" />
+                    <div className="ml-2 mr-4 shrink-0">
+                      <Avatar src={entry.profileImageUrl} name={entry.displayName || entry.username} size={48} />
                     </div>
 
                     <div className="flex-1 min-w-0">

@@ -1,14 +1,46 @@
 import React, { useState } from "react";
-import { useListTeams, useCreateTeam, useJoinTeam, getListTeamsQueryKey, getGetMyProfileQueryKey } from "@workspace/api-client-react";
+import { useListTeams, useCreateTeam, useJoinTeam, useGetMyProfile, getListTeamsQueryKey, getGetMyProfileQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@workspace/replit-auth-web";
+import { useDemo } from "@/contexts/DemoContext";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Textarea, Label } from "@/components/ui/Input";
 import { toast } from "@/hooks/use-toast";
 import { Loader2, Users, Plus } from "lucide-react";
+import { getImageUrl } from "@/lib/utils";
+
+function Avatar({ src, name, size = 40 }: { src?: string | null; name?: string | null; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  const initials = (name ?? "?").slice(0, 2).toUpperCase();
+  if (broken || !src) {
+    return (
+      <div
+        style={{ width: size, height: size, fontSize: size * 0.38 }}
+        className="rounded-full bg-gradient-to-br from-primary to-green-400 flex items-center justify-center text-white font-black shrink-0 border-2 border-white shadow-sm"
+      >
+        {initials}
+      </div>
+    );
+  }
+  return (
+    <img
+      src={getImageUrl(src)}
+      alt={name ?? "Avatar"}
+      onError={() => setBroken(true)}
+      style={{ width: size, height: size }}
+      className="rounded-full object-cover border-2 border-white shadow-sm shrink-0"
+    />
+  );
+}
 
 export default function TeamsPage() {
   const queryClient = useQueryClient();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isDemoMode, demoUser } = useDemo();
+  const { data: profile } = useGetMyProfile({
+    query: { enabled: isAuthenticated && !authLoading && !isDemoMode }
+  } as any);
   const { data: teams, isLoading } = useListTeams();
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
@@ -60,6 +92,35 @@ export default function TeamsPage() {
           </Button>
         )}
       </div>
+
+      {/* Your profile strip */}
+      {(profile || isDemoMode) && (
+        <Card className="mb-6 p-4 bg-gradient-to-r from-secondary/5 to-transparent border-secondary/20">
+          <div className="flex items-center gap-4">
+            <Avatar
+              src={isDemoMode ? null : (profile as any)?.profileImageUrl}
+              name={isDemoMode ? demoUser.displayName : ((profile as any)?.displayName || (profile as any)?.username)}
+              size={48}
+            />
+            <div className="flex-1 min-w-0">
+              <p className="font-black text-foreground truncate">
+                {isDemoMode ? demoUser.displayName : ((profile as any)?.displayName || (profile as any)?.username || "Eco Warrior")}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {(isDemoMode ? null : (profile as any)?.teamName)
+                  ? `Team: ${(profile as any).teamName}`
+                  : "Not on a team yet"}
+              </p>
+            </div>
+            <div className="text-right shrink-0">
+              <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Your XP</p>
+              <p className="font-black text-secondary text-lg">
+                {isDemoMode ? demoUser.xp.toLocaleString() : ((profile as any)?.xp ?? 0).toLocaleString()}
+              </p>
+            </div>
+          </div>
+        </Card>
+      )}
 
       {showCreate && (
         <Card className="mb-8 border-primary/30">
