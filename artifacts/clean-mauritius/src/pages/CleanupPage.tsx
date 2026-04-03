@@ -1,10 +1,9 @@
 import React, { useState } from "react";
 import { useLocation } from "wouter";
-import { useGetTrashSpot, useSubmitCleanup, getListTrashSpotsQueryKey, getGetTrashSpotQueryKey, getGetMyProfileQueryKey } from "@workspace/api-client-react";
-import { useUpload } from "@workspace/object-storage-web";
+import { useGetTrashSpot, useSubmitCleanup, useUpload, getListTrashSpotsQueryKey, getGetTrashSpotQueryKey, getGetMyProfileQueryKey } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDemo } from "@/contexts/DemoContext";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { toast } from "@/hooks/use-toast";

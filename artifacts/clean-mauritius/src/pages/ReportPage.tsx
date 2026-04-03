@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
-import { useUpload } from "@workspace/object-storage-web";
-import { useReportTrashSpot, getListTrashSpotsQueryKey, getGetMyProfileQueryKey } from "@workspace/api-client-react";
+import { useUpload, useReportTrashSpot, getListTrashSpotsQueryKey, getGetMyProfileQueryKey } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDemo } from "@/contexts/DemoContext";
 import { useGeolocation } from "@/hooks/useGeolocation";
@@ -13,7 +12,7 @@ import {
   Camera, MapPin, UploadCloud, AlertTriangle, FlaskConical,
   UserPlus, LocateFixed, Loader2, XCircle, Navigation
 } from "lucide-react";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 import {
   MapContainer, TileLayer, Marker, useMapEvents, useMap, ZoomControl
 } from "react-leaflet";

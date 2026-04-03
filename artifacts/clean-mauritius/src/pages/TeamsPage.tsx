@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { useListTeams, useCreateTeam, useJoinTeam, useGetMyProfile, getListTeamsQueryKey, getGetMyProfileQueryKey } from "@workspace/api-client-react";
+import { useListTeams, useCreateTeam, useJoinTeam, useGetMyProfile, getListTeamsQueryKey, getGetMyProfileQueryKey } from "@/hooks/useApi";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 import { useDemo } from "@/contexts/DemoContext";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";

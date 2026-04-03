@@ -10,8 +10,8 @@ import {
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useListTrashSpots, useGetMyProfile } from "@workspace/api-client-react";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useListTrashSpots, useGetMyProfile } from "@/hooks/useApi";
+import { useAuth } from "@/hooks/useAuth";
 import { useDemo } from "@/contexts/DemoContext";
 import { Link } from "wouter";
 import { PlusCircle, Filter, FlaskConical, LocateFixed, MapPin, X, ChevronRight, CheckCheck } from "lucide-react";

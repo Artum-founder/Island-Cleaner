@@ -1,6 +1,6 @@
 import React, { useState } from "react";
-import { useGetLeaderboard, useGetMyProfile } from "@workspace/api-client-react";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useGetLeaderboard, useGetMyProfile } from "@/hooks/useApi";
+import { useAuth } from "@/hooks/useAuth";
 import { useDemo } from "@/contexts/DemoContext";
 import { Card } from "@/components/ui/Card";
 import { Loader2, Medal, Trophy, Users } from "lucide-react";

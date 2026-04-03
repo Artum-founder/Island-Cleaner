@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
 import { Map, PlusCircle, Trophy, User, Users, LogOut, Info, ShieldCheck } from "lucide-react";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 import { useDemo } from "@/contexts/DemoContext";
 import { DemoBanner } from "@/components/DemoBanner";
 import { motion } from "framer-motion";

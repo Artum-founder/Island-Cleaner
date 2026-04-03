@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { X, MapPin, CheckCircle, Clock, Users, Trash2, FlaskConical, ChevronRight, AlertTriangle, Loader2 } from "lucide-react";
 import { Link } from "wouter";
-import { useGetTrashSpot, useDeleteTrashSpot } from "@workspace/api-client-react";
+import { useGetTrashSpot, useDeleteTrashSpot } from "@/hooks/useApi";
 import { Button } from "@/components/ui/Button";
 import { getImageUrl } from "@/lib/utils";
 

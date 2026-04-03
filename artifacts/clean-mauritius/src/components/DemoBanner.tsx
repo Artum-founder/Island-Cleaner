@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useDemo } from "@/contexts/DemoContext";
 import { AlertTriangle, X, UserPlus } from "lucide-react";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 
 export function DemoBanner() {
   const { isDemoMode, exitDemoMode } = useDemo();

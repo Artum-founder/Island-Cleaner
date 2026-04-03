@@ -16,7 +16,7 @@ import VerifyPage from "@/pages/VerifyPage";
 import NotFound from "@/pages/not-found";
 
 import { Layout } from "@/components/Layout";
-import { useAuth } from "@workspace/replit-auth-web";
+import { useAuth } from "@/hooks/useAuth";
 import { DemoProvider, useDemo } from "@/contexts/DemoContext";
 import { Loader2 } from "lucide-react";
 
