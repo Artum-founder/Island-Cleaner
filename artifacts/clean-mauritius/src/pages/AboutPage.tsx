@@ -46,7 +46,7 @@ export default function AboutPage() {
           <Building2 size={28} className="text-sky-700 mb-3" />
           <h2 className="text-2xl font-display font-black">Work with us</h2>
           <p className="text-muted-foreground mt-2 mb-5 leading-relaxed">
-            Schools, cafes, collectors, recyclers and councils can register an organisation, get a QR code and offer rewards.
+            Schools, businesses, collectors, recyclers and councils can register an organisation, get a QR code and offer rewards.
           </p>
           <div className="flex flex-col sm:flex-row gap-2">
             <Link href="/environment" className={buttonClass("secondary")}>For organisations</Link>

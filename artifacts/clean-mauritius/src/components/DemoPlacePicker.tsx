@@ -6,7 +6,7 @@ import { PLACES } from "@/demo/data";
 export function DemoPlacePicker({ open, onClose, onPicked }: { open: boolean; onClose: () => void; onPicked: () => void }) {
   const { enterDemoMode } = useDemo();
   return (
-    <Sheet open={open} onClose={onClose} title="Where do you want to try it?" description="Example spots, cafes and teams. Nothing is saved.">
+    <Sheet open={open} onClose={onClose} title="Where do you want to try it?" description="Example spots, businesses and teams. Nothing is saved.">
       <div className="space-y-2.5">
         {Object.values(PLACES).map((p) => (
           <button key={p.id} data-testid={`pick-${p.id}`} onClick={() => { enterDemoMode(p.id); onPicked(); }}

@@ -43,7 +43,7 @@ scripts/                # Utility scripts
 - "Try it first" asks for Mauritius or Bali; the demo banner switches between them
 - Runs the same screens as the real app: `src/demo/backend.ts` answers `/api` calls in the browser from `src/demo/data.ts` (sessionStorage). A new endpoint the demo should support needs a case there
 - Don't add demo-only UI branches to pages
-- Example cafes, people and photos are made up
+- Example businesses, people and photos are made up
 
 ### Gamification
 - XP: +25 report, +50/150/300 cleanup (low/medium/high), ×2 first-cleaner bonus
@@ -192,3 +192,7 @@ pnpm install
 pnpm --filter @workspace/api-server run dev    # API on $PORT (8080)
 pnpm --filter @workspace/clean-mauritius run dev  # Frontend on $PORT
 ```
+
+## User preferences
+
+- Do not promote coffee. Rewards are described as discounts or products from partner businesses, in playful, distinctive wording.

@@ -1,10 +1,10 @@
 import {
-  Building2, Coffee, HeartHandshake, Landmark, Leaf, Recycle, School, Truck, type LucideIcon,
+  Building2, HeartHandshake, Landmark, Leaf, Recycle, School, Truck, Utensils, type LucideIcon,
 } from "lucide-react";
 import type { PartnerType } from "@workspace/api-client-react";
 
 export const PARTNER_TYPES: Record<PartnerType, { label: string; icon: LucideIcon }> = {
-  cafe: { label: "Cafe or restaurant", icon: Coffee },
+  cafe: { label: "Food and drink", icon: Utensils },
   business: { label: "Business", icon: Building2 },
   school: { label: "School", icon: School },
   environment_org: { label: "Environmental organisation", icon: Leaf },

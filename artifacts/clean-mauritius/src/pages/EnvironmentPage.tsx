@@ -181,7 +181,7 @@ export default function EnvironmentPage() {
           <div className="mb-5 md:mb-0">
             <h2 className="text-2xl md:text-3xl font-display font-black">Put your organisation on the map</h2>
             <p className="text-muted-foreground mt-2 max-w-[50ch] leading-relaxed">
-              Fill in one form with your website or social page. We check every request by hand before it goes live. Cafes and shops can join too.
+              Fill in one form with your website or social page. We check every request by hand before it goes live. Businesses with discounts or products to offer can join too.
             </p>
           </div>
           <RegisterButton className="w-full md:w-auto shrink-0" />

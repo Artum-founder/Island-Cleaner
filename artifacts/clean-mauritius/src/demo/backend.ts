@@ -5,7 +5,7 @@
 import { ME, PLACES, seed, type DemoState, type PlaceId } from "./data";
 
 const ACTIVE = "cm_demo_active";
-const STORE = "cm_demo_state_v3";
+const STORE = "cm_demo_state_v4";
 
 let state: DemoState | null = null;
 

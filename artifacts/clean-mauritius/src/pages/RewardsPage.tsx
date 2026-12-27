@@ -5,7 +5,7 @@ import {
   getGetMyProfileQueryKey, getListMyRedemptionsQueryKey, getListRewardsQueryKey,
   useListMyRedemptions, useListRewards, useRedeemReward, type Redemption, type Reward,
 } from "@workspace/api-client-react";
-import { Check, ChevronRight, Coffee, Coins, Gift, MapPin, Share2, Ticket } from "lucide-react";
+import { Check, ChevronRight, Coins, Gift, MapPin, Share2, Store, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/Sheet";
 import { EmptyState, ErrorState, PageBody, PageTitle, SkeletonList } from "@/components/States";
@@ -32,9 +32,9 @@ function CodeSheet({ redemption, onClose }: { redemption: Redemption | null; onC
   );
 }
 
-async function tellACafe() {
+async function inviteBusiness() {
   const url = `${window.location.origin}${import.meta.env.BASE_URL}environment`;
-  const text = "Would you like to reward people who clean up around your business? Have a look at Island Cleaner.";
+  const text = "People are cleaning up around your business. Want to give them something back, like a discount or a product? Have a look at Island Cleaner.";
   try {
     if (navigator.share) await navigator.share({ title: "Island Cleaner", text, url });
     else {
@@ -118,11 +118,11 @@ export default function RewardsPage() {
             <ErrorState message={rewards.error.message} onRetry={() => rewards.refetch()} />
           ) : !rewards.data?.length ? (
             <EmptyState
-              icon={Coffee}
+              icon={Gift}
               title={showWorld ? "No rewards yet" : `No rewards in ${countryName(country)} yet`}
-              action={<Button onClick={tellACafe} className="gap-2" data-testid="button-tell-cafe"><Share2 size={18} /> Tell a local cafe</Button>}
+              action={<Button onClick={inviteBusiness} className="gap-2" data-testid="button-invite-business"><Share2 size={18} /> Invite a local business</Button>}
             >
-              Know a cafe that would swap a coffee for a cleaner street? Send them this page. Your points keep adding up in the meantime.
+              Know a business that loves a clean street? Invite them to put up a discount or a product. Your points keep stacking in the meantime.
             </EmptyState>
           ) : (
             <ul className="space-y-3">
@@ -191,8 +191,8 @@ export default function RewardsPage() {
 
       {!isDemoMode && (
         <Link href="/partner" className="mt-8 flex items-center gap-3 rounded-2xl p-4 bg-secondary/10 font-medium text-sm leading-snug">
-          <Coffee size={22} className="text-sky-700 shrink-0" />
-          <span className="flex-1">Run a cafe or shop? Offer a reward and get your own QR code.</span>
+          <Store size={22} className="text-sky-700 shrink-0" />
+          <span className="flex-1">Run a business? Turn clean-up heroes into customers with a discount or a product.</span>
           <ChevronRight size={18} className="shrink-0" />
         </Link>
       )}

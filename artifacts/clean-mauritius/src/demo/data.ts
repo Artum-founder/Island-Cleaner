@@ -32,23 +32,23 @@ export function seed() {
   const partner = (id: number, name: string, placeId: PlaceId, dLat: number, dLng: number, description: string) => {
     const p = PLACES[placeId];
     return {
-      id, name, type: "cafe" as const, description, countryCode: p.countryCode, city: p.city, address: "Example location",
+      id, name, type: "business" as const, description, countryCode: p.countryCode, city: p.city, address: "Example location",
       latitude: p.lat + dLat, longitude: p.lng + dLng, website: "https://example.com", status: "approved" as const,
       referralCode: `DEMO${id}`, createdAt: ago(600),
     };
   };
   const partners = [
-    partner(1, "Lagoon Cafe (example)", "mauritius", -0.004, 0.006, "A sample cafe that rewards cleaners."),
-    partner(2, "Filao Snack Bar (example)", "mauritius", 0.012, 0.013, "A sample beach kiosk."),
-    partner(3, "Frangipani Coffee (example)", "bali", 0.003, 0.006, "A sample cafe that rewards cleaners."),
-    partner(4, "Sunset Warung (example)", "bali", 0.02, -0.014, "A sample warung near the beach."),
+    partner(1, "Lagoon Surf Shop (example)", "mauritius", -0.004, 0.006, "A sample surf shop that backs the clean-up."),
+    partner(2, "Filao Craft Stall (example)", "mauritius", 0.012, 0.013, "A sample stall selling local crafts."),
+    partner(3, "Frangipani Eco Store (example)", "bali", 0.003, 0.006, "A sample store for refills and reusables."),
+    partner(4, "Sunset Board Rentals (example)", "bali", 0.02, -0.014, "A sample rental hut near the beach."),
   ];
 
   const reward = (id: number, partnerId: number, title: string, pointsCost: number) =>
     ({ id, partnerId, title, description: null, pointsCost, active: true });
   const rewards = [
-    reward(1, 1, "Free coffee", 250), reward(2, 1, "Lunch for one", 900), reward(3, 2, "Fresh coconut", 180),
-    reward(4, 3, "Free coffee", 250), reward(5, 3, "Smoothie bowl", 600), reward(6, 4, "Fresh coconut", 180),
+    reward(1, 1, "15% off surf gear", 250), reward(2, 1, "Island Cleaner rash vest", 900), reward(3, 2, "Handmade shell-free bracelet", 180),
+    reward(4, 3, "Reusable steel bottle", 250), reward(5, 3, "20% off your refill basket", 600), reward(6, 4, "10% off a board rental", 180),
   ];
 
   let spotId = 0;

@@ -13,13 +13,13 @@ import { takeLoginStarted, takeNextPath } from "@/lib/storage";
 const STEPS = [
   { icon: Camera, tint: "bg-secondary", title: "Snap it", text: "Found trash? Take a photo and drop a pin. Your first 5 reports in 24 hours earn 25 XP each." },
   { icon: Sparkles, tint: "bg-primary", title: "Clean it", text: "Pick a spot, clean it and take an after photo. Three people confirm it and you get your XP." },
-  { icon: Gift, tint: "bg-accent", title: "Spend it", text: "XP doubles as points. Swap them for a coffee or a discount wherever local partners offer one." },
+  { icon: Gift, tint: "bg-accent", title: "Cash it in", text: "Every XP is a point in your pocket. Trade them for discounts and products from businesses that back the clean-up." },
 ];
 
 const FOR = [
   { icon: UsersRound, title: "You and your friends", text: "Clean your street, beach or hiking trail, at home or on holiday. Start a team and climb the ranking of your city." },
   { icon: School, title: "Schools", text: "Pupils join under the school's name, teachers approve them, and everyone sees what the school has earned together." },
-  { icon: Building2, title: "Cafes and shops", text: "Put a QR code on the counter, offer a reward and give people a reason to clean up around you." },
+  { icon: Building2, title: "Partner businesses", text: "Put up your QR code, offer a discount or a product and welcome the people who keep your neighbourhood shining." },
 ];
 
 export default function Home() {
@@ -57,7 +57,7 @@ export default function Home() {
               Island<br /><span className="text-green-400">Cleaner</span>
             </h1>
             <p className="text-lg md:text-2xl text-white/90 font-medium mt-4 mb-6 max-w-xl leading-snug">
-              Pick up litter, earn points and swap them for coffee. On any island, on any coast, in any city.
+              Pick up what others dropped. Cash in your good karma for discounts and goodies from our partner businesses. Any island, any coast, any city.
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5 sm:max-w-lg">
               {playing ? (
@@ -87,7 +87,7 @@ export default function Home() {
       <DemoPlacePicker open={picking} onClose={() => setPicking(false)} onPicked={() => setLocation("/map")} />
 
       <section className="max-w-5xl mx-auto px-6 py-14 md:py-20">
-        <h2 className="text-3xl md:text-5xl font-display font-black mb-8 max-w-[16ch] leading-[1.05]">From trash to coffee in three steps</h2>
+        <h2 className="text-3xl md:text-5xl font-display font-black mb-8 max-w-[16ch] leading-[1.05]">From litter to loot in three steps</h2>
         <ol className="relative space-y-8 md:space-y-0 md:grid md:grid-cols-3 md:gap-8">
           <span aria-hidden className="absolute left-7 top-4 bottom-20 border-l-[3px] border-dashed border-border md:left-4 md:right-1/3 md:top-7 md:bottom-auto md:border-l-0 md:border-t-[3px]" />
           {STEPS.map((s) => (
@@ -118,7 +118,7 @@ export default function Home() {
           <Leaf size={34} className="text-green-400 mb-4" />
           <h2 className="text-3xl md:text-4xl font-display font-black leading-tight max-w-[18ch]">Do you collect, recycle or protect?</h2>
           <p className="text-white/80 mt-3 mb-6 max-w-[55ch] leading-relaxed">
-            Trash collectors, recyclers, environmental groups, schools and local government can see open spots and register an organisation. Cafes and shops are welcome too.
+            Trash collectors, recyclers, environmental groups, schools and local government can see open spots and register an organisation. Businesses that want to reward them are welcome too.
           </p>
           <Link href="/environment" data-testid="link-environment" className={buttonClass("primary", "md", "w-full sm:w-auto")}>See how it works for you</Link>
         </div>

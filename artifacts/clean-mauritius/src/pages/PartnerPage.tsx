@@ -159,7 +159,7 @@ function RewardsCard({ data }: { data: PartnerDashboard }) {
         <Button size="sm" onClick={() => setOpen(true)} className="gap-1.5" data-testid="button-add-reward"><Plus size={16} /> Add</Button>
       </div>
       {!data.rewards.length ? (
-        <p className="text-muted-foreground text-sm py-3 flex gap-3"><Gift size={20} className="shrink-0" /> Nothing on offer yet. A free coffee or a small discount is a good start.</p>
+        <p className="text-muted-foreground text-sm py-3 flex gap-3"><Gift size={20} className="shrink-0" /> Nothing on offer yet. A discount or one of your products is a great opener.</p>
       ) : (
         <ul className="divide-y divide-border">
           {data.rewards.map((r) => (
@@ -184,7 +184,7 @@ function RewardsCard({ data }: { data: PartnerDashboard }) {
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="Add a reward" description="A report earns 25 points. A verified cleanup earns 100 to 600.">
         <form onSubmit={submit} className="space-y-4">
-          <div><Label htmlFor="reward-title">What do they get?</Label><Input id="reward-title" data-testid="input-reward-title" required minLength={2} maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Free filter coffee" /></div>
+          <div><Label htmlFor="reward-title">What do they get?</Label><Input id="reward-title" data-testid="input-reward-title" required minLength={2} maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="15% off your next visit" /></div>
           <div><Label htmlFor="reward-cost">Points it costs</Label><Input id="reward-cost" data-testid="input-reward-cost" type="number" inputMode="numeric" required min={10} max={100000} step={1} value={cost} onChange={(e) => setCost(e.target.value)} /></div>
           <div><Label htmlFor="reward-description">Conditions (optional)</Label><Textarea id="reward-description" rows={2} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="One per visit, weekdays only" /></div>
           <Button type="submit" className="w-full" isLoading={create.isPending} data-testid="button-save-reward">Put it on offer</Button>
@@ -272,7 +272,7 @@ export default function PartnerPage() {
       <PageBody>
         <PageTitle icon={Building2} title="My organisation" />
         <SignUpPrompt title="Set up your organisation" next="/partner">
-          Create an account to register a cafe, school or organisation, get your QR code and offer rewards.
+          Create an account to register a business, school or organisation, get your QR code and offer rewards.
         </SignUpPrompt>
       </PageBody>
     );
@@ -287,7 +287,7 @@ export default function PartnerPage() {
     return (
       <PageBody>
         <PageTitle icon={Building2} title={adding ? "Add an organisation" : "Register your organisation"}>
-          For cafes, businesses, schools, environmental groups, trash collectors, recyclers and local government.
+          For businesses, schools, environmental groups, trash collectors, recyclers and local government.
         </PageTitle>
         <PartnerForm onDone={(id) => { setSelectedId(id); setAdding(false); }} onCancel={adding ? () => setAdding(false) : undefined} />
       </PageBody>
