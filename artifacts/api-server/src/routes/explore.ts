@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { sql } from "drizzle-orm";
 import { db } from "@workspace/db";
-import { SearchCitiesQueryParams } from "@workspace/api-zod";
+import { ExpandMapLinkQueryParams, SearchCitiesQueryParams } from "@workspace/api-zod";
+import { expandMapLink } from "../lib/mapLinks";
 
 const router: IRouter = Router();
 
@@ -57,6 +58,22 @@ router.get("/geo/cities", async (req, res): Promise<void> => {
   } catch (err) {
     req.log.error({ err }, "City search failed");
     res.status(502).json({ error: "City search is unavailable, try again shortly" });
+  }
+});
+
+router.get("/geo/expand-link", async (req, res): Promise<void> => {
+  const parsed = ExpandMapLinkQueryParams.safeParse(req.query);
+  const link = parsed.success && parsed.data.url.length <= 2000 ? parsed.data.url : null;
+  try {
+    const url = link ? await expandMapLink(link) : null;
+    if (!url) {
+      res.status(400).json({ error: "Paste a link from Google Maps or Apple Maps" });
+      return;
+    }
+    res.json({ url });
+  } catch (err) {
+    req.log.warn({ err }, "Map link could not be opened");
+    res.status(502).json({ error: "That link did not open, try again" });
   }
 });
 

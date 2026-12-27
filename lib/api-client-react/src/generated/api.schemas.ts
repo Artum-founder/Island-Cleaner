@@ -627,6 +627,14 @@ export type SearchCitiesParams = {
   q: string;
 };
 
+export type ExpandMapLinkParams = {
+  url: string;
+};
+
+export type ExpandMapLink200 = {
+  url: string;
+};
+
 export type ListPartnersParams = {
   countryCode?: string;
 };

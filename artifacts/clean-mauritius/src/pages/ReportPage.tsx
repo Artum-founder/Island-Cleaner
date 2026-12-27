@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Textarea, Label } from "@/components/ui/Input";
 import { PhotoField } from "@/components/PhotoField";
+import { LocationPaste } from "@/components/LocationPaste";
 import { PageBody, PageTitle } from "@/components/States";
 import { toast } from "@/hooks/use-toast";
 import { AlertTriangle, FlaskConical, Loader2, LocateFixed, MapPin, Megaphone, Navigation, } from "lucide-react";
@@ -98,6 +99,7 @@ export default function ReportPage() {
   const [pin, setPin] = useState<[number, number] | null>(null);
   const [gpsView, setGpsView] = useState<[number, number] | null>(null);
   const pinnedByHand = useRef(false);
+  const [pasteOpen, setPasteOpen] = useState<boolean | null>(null);
 
   const [imagePath, setImagePath] = useState("");
   const [preview, setPreview] = useState("");
@@ -157,6 +159,16 @@ export default function ReportPage() {
     pinnedByHand.current = true;
     const wrapped = L.latLng(lat, lng).wrap();
     setPin([wrapped.lat, wrapped.lng]);
+  };
+
+  // The paste box opens by itself when the phone gives no location, or only a rough area.
+  const roughGps = geo.accuracy !== null && geo.accuracy > 100;
+  const showPaste = pasteOpen ?? (roughGps || geo.status === "denied" || geo.status === "unavailable");
+
+  const handlePasted = ({ latitude, longitude }: { latitude: number; longitude: number }) => {
+    pinnedByHand.current = true;
+    setPin([latitude, longitude]);
+    setGpsView([latitude, longitude]);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -279,6 +291,12 @@ export default function ReportPage() {
                   </>
                 )}
               </div>
+
+              {roughGps && (
+                <p className="text-sm font-medium text-amber-700">Your phone only knows the rough area. Move the pin or paste a maps link.</p>
+              )}
+
+              <LocationPaste open={showPaste} onToggle={() => setPasteOpen(!showPaste)} onFound={handlePasted} />
 
               {/* Mini map */}
               <div className="rounded-2xl overflow-hidden border-2 border-border relative z-0" style={{ height: 260 }}>

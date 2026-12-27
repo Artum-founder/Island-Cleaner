@@ -29,6 +29,8 @@ import type {
   CreateRewardInput,
   CreateTeamInput,
   ErrorEnvelope,
+  ExpandMapLink200,
+  ExpandMapLinkParams,
   GetLeaderboardParams,
   HandleBrowserLoginCallbackParams,
   HealthStatus,
@@ -1526,7 +1528,7 @@ export function useGetTrashSpot<
 }
 
 /**
- * @summary Delete your own report
+ * @summary Delete your own report (admins can delete any)
  */
 export const getDeleteTrashSpotUrl = (spotId: number) => {
   return `/api/trash-spots/${spotId}`;
@@ -1587,7 +1589,7 @@ export type DeleteTrashSpotMutationResult = NonNullable<
 export type DeleteTrashSpotMutationError = ErrorType<unknown>;
 
 /**
- * @summary Delete your own report
+ * @summary Delete your own report (admins can delete any)
  */
 export const useDeleteTrashSpot = <
   TError = ErrorType<unknown>,
@@ -2454,6 +2456,100 @@ export function useSearchCities<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getSearchCitiesQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Open a short Google or Apple Maps link
+ */
+export const getExpandMapLinkUrl = (params: ExpandMapLinkParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/geo/expand-link?${stringifiedParams}`
+    : `/api/geo/expand-link`;
+};
+
+export const expandMapLink = async (
+  params: ExpandMapLinkParams,
+  options?: RequestInit,
+): Promise<ExpandMapLink200> => {
+  return customFetch<ExpandMapLink200>(getExpandMapLinkUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getExpandMapLinkQueryKey = (params?: ExpandMapLinkParams) => {
+  return [`/api/geo/expand-link`, ...(params ? [params] : [])] as const;
+};
+
+export const getExpandMapLinkQueryOptions = <
+  TData = Awaited<ReturnType<typeof expandMapLink>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  params: ExpandMapLinkParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof expandMapLink>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getExpandMapLinkQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof expandMapLink>>> = ({
+    signal,
+  }) => expandMapLink(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof expandMapLink>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ExpandMapLinkQueryResult = NonNullable<
+  Awaited<ReturnType<typeof expandMapLink>>
+>;
+export type ExpandMapLinkQueryError = ErrorType<ErrorEnvelope>;
+
+/**
+ * @summary Open a short Google or Apple Maps link
+ */
+
+export function useExpandMapLink<
+  TData = Awaited<ReturnType<typeof expandMapLink>>,
+  TError = ErrorType<ErrorEnvelope>,
+>(
+  params: ExpandMapLinkParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof expandMapLink>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getExpandMapLinkQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

@@ -3,11 +3,10 @@ import { X, MapPin, CheckCircle, Clock, Users, Trash2, AlertTriangle, Loader2, H
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  getGetMyProfileQueryKey, getGetTrashSpotQueryKey, getListTrashSpotsQueryKey,
+  getGetMyProfileQueryKey, getGetTrashSpotQueryKey, getListPendingCleanupsQueryKey, getListTrashSpotsQueryKey,
   useGetTrashSpot, useDeleteTrashSpot, useVoteOnSpot, type TrashSpot,
 } from "@workspace/api-client-react";
 import { toast } from "@/hooks/use-toast";
-import { osmLink } from "@/lib/geo";
 import { buttonClass } from "@/components/ui/Button";
 import { getImageUrl } from "@/lib/utils";
 
@@ -16,6 +15,7 @@ interface Props {
   onClose: () => void;
   onDelete?: () => void;
   currentUserId?: string | null;
+  isAdmin?: boolean;
 }
 
 const SEVERITY_CONFIG = {
@@ -40,12 +40,14 @@ function SpotContent({
   onClose,
   onDelete,
   currentUserId,
+  isAdmin,
 }: {
   spotId: number;
   baseSpot: TrashSpot;
   onClose: () => void;
   onDelete?: () => void;
   currentUserId?: string | null;
+  isAdmin?: boolean;
 }) {
   const { data: detail, isLoading } = useGetTrashSpot(spotId);
   const { mutateAsync: deleteSpot, isPending: isDeleting } = useDeleteTrashSpot();
@@ -82,6 +84,7 @@ function SpotContent({
     }
     toast({ title: "Report deleted" });
     queryClient.invalidateQueries({ queryKey: getGetMyProfileQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListPendingCleanupsQueryKey() });
     onClose();
     onDelete?.();
   };
@@ -141,7 +144,17 @@ function SpotContent({
         {/* Meta row */}
         <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4">
           <span className="flex items-center gap-1"><Clock size={12} /> {timeAgo(spot.createdAt)}</span>
-          <a href={osmLink(spot.latitude, spot.longitude)} target="_blank" rel="noreferrer" className="flex items-center gap-1 min-h-11 font-bold text-sky-700"><MapPin size={13} /> Open in OpenStreetMap</a>
+        </div>
+
+        {/* Exact location */}
+        <div className="mb-4 bg-muted/50 rounded-xl px-3 py-2">
+          <p className="flex items-center gap-1.5 text-sm font-semibold pt-1 select-all" data-testid="text-coordinates">
+            <MapPin size={15} className="text-muted-foreground shrink-0" /> {spot.latitude.toFixed(6)}, {spot.longitude.toFixed(6)}
+          </p>
+          <div className="flex gap-4 text-sm font-bold text-sky-700">
+            <a href={`https://www.google.com/maps/search/?api=1&query=${spot.latitude},${spot.longitude}`} target="_blank" rel="noreferrer" className="min-h-11 flex items-center">Google Maps</a>
+            <a href={`https://maps.apple.com/?ll=${spot.latitude},${spot.longitude}&q=Trash%20spot`} target="_blank" rel="noreferrer" className="min-h-11 flex items-center">Apple Maps</a>
+          </div>
         </div>
 
         {/* Description */}
@@ -203,8 +216,8 @@ function SpotContent({
           </div>
         )}
 
-        {/* Delete — owner only */}
-        {isOwner && isActive && (
+        {/* Delete: your own open report, or any report for admins */}
+        {((isOwner && isActive) || isAdmin) && (
           <div className="mb-3">
             {confirmDelete ? (
               <div className="bg-red-50 border border-red-200 rounded-xl p-3 flex flex-col gap-2">
@@ -212,7 +225,7 @@ function SpotContent({
                   <AlertTriangle size={15} className="shrink-0" />
                   <p className="text-sm font-semibold">Delete this report for everyone?</p>
                 </div>
-                <p className="text-xs text-red-600/80">This cannot be undone. Any XP you earned for the report is taken back.</p>
+                <p className="text-xs text-red-600/80">This removes the pin and its photos and cannot be undone. XP earned for the report is taken back.</p>
                 <div className="flex gap-2 mt-1">
                   <button
                     onClick={handleDelete}
@@ -235,7 +248,7 @@ function SpotContent({
                 onClick={() => setConfirmDelete(true)}
                 className="min-h-11 flex items-center gap-1.5 text-sm font-semibold text-destructive hover:text-red-700 transition-colors"
               >
-                <Trash2 size={13} /> Delete my report
+                <Trash2 size={13} /> {isOwner ? "Delete my report" : "Remove report (admin)"}
               </button>
             )}
           </div>
@@ -263,7 +276,7 @@ function SpotContent({
   );
 }
 
-export function SpotDetailSheet({ spot, onClose, onDelete, currentUserId }: Props) {
+export function SpotDetailSheet({ spot, onClose, onDelete, currentUserId, isAdmin }: Props) {
   return (
     <>
       {/* Backdrop */}
@@ -282,7 +295,7 @@ export function SpotDetailSheet({ spot, onClose, onDelete, currentUserId }: Prop
           <div className="w-10 h-1 rounded-full bg-border" />
         </div>
 
-        <SpotContent spotId={spot.id} baseSpot={spot} onClose={onClose} onDelete={onDelete} currentUserId={currentUserId} />
+        <SpotContent spotId={spot.id} baseSpot={spot} onClose={onClose} onDelete={onDelete} currentUserId={currentUserId} isAdmin={isAdmin} />
       </div>
     </>
   );

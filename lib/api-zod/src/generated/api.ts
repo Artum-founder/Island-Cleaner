@@ -328,7 +328,7 @@ export const GetTrashSpotResponse = zod.object({
 });
 
 /**
- * @summary Delete your own report
+ * @summary Delete your own report (admins can delete any)
  */
 export const DeleteTrashSpotParams = zod.object({
   spotId: zod.coerce.number(),
@@ -539,6 +539,17 @@ export const SearchCitiesResponseItem = zod.object({
   longitude: zod.number(),
 });
 export const SearchCitiesResponse = zod.array(SearchCitiesResponseItem);
+
+/**
+ * @summary Open a short Google or Apple Maps link
+ */
+export const ExpandMapLinkQueryParams = zod.object({
+  url: zod.coerce.string(),
+});
+
+export const ExpandMapLinkResponse = zod.object({
+  url: zod.string(),
+});
 
 /**
  * @summary Approved organisations

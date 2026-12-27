@@ -85,6 +85,8 @@ scripts/                # Utility scripts
 - Points balance = `xp - users.points_spent`; XP itself never drops when redeeming
 - Anti-farming: 5 rewarded reports per 24h, uploaded photo required and single-use, one pending cleanup per spot
 - City search proxies OpenStreetMap Nominatim: search on submit only (their policy forbids autocomplete)
+- Admins can delete any report (photos included); people can only delete their own open one
+- Report location can be pasted from Google/Apple Maps (`lib/map-links.ts`); the server only follows short links, to those two sites
 - `lib/api-spec/openapi.yaml` is the only source for generated clients; never hand-edit generated files
 
 ## Database Schema

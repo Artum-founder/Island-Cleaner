@@ -12,7 +12,8 @@ import {
   DeleteTrashSpotParams,
 } from "@workspace/api-zod";
 import { awardXP, checkAchievements, updateStreak } from "../lib/gamification";
-import { uploadedImageExists } from "../lib/images";
+import { deleteUploadedImages, uploadedImageExists } from "../lib/images";
+import { isAdmin } from "../lib/admin";
 
 const REPORT_XP = 25;
 const REWARDED_REPORTS_PER_DAY = 5;
@@ -202,18 +203,19 @@ router.delete("/trash-spots/:spotId", async (req, res): Promise<void> => {
     return;
   }
 
-  if (String(spot.reportedBy) !== String(req.user.id)) {
+  const admin = await isAdmin(req.user.id);
+  if (!admin && String(spot.reportedBy) !== String(req.user.id)) {
     res.status(403).json({ error: "You can only delete your own reports" });
     return;
   }
 
-  if (spot.status !== "active") {
+  if (!admin && spot.status !== "active") {
     res.status(400).json({ error: "This spot has a cleanup on it and can no longer be deleted" });
     return;
   }
 
   // Cascade delete: votes on cleanups → cleanups → spot votes → spot
-  const cleanups = await db.select({ id: cleanupReportsTable.id })
+  const cleanups = await db.select({ id: cleanupReportsTable.id, imageAfterUrl: cleanupReportsTable.imageAfterUrl })
     .from(cleanupReportsTable)
     .where(eq(cleanupReportsTable.spotId, spotId));
 
@@ -223,6 +225,9 @@ router.delete("/trash-spots/:spotId", async (req, res): Promise<void> => {
   await db.delete(cleanupReportsTable).where(eq(cleanupReportsTable.spotId, spotId));
   await db.delete(trashSpotVotesTable).where(eq(trashSpotVotesTable.spotId, spotId));
   await db.delete(trashSpotsTable).where(eq(trashSpotsTable.id, spotId));
+
+  // Removed photos must not stay reachable by their address.
+  await deleteUploadedImages([spot.imageBeforeUrl, ...cleanups.map((c) => c.imageAfterUrl)]);
 
   // Decrement reporter's count (floor at 0)
   await db.update(usersTable)

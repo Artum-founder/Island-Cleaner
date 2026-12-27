@@ -459,6 +459,7 @@ export default function MapPage() {
           spot={selectedSpot}
           onClose={() => setSelectedSpot(null)}
           currentUserId={profile?.id ?? null}
+          isAdmin={!!profile?.isAdmin}
           onDelete={() => { setSelectedSpot(null); refetchSpots(); }}
         />
       )}
