@@ -5,10 +5,10 @@ import L from "leaflet";
 import {
   getListPendingCleanupsQueryKey, useListPartners, useListPendingCleanups, useListTrashSpots, type TrashSpot,
 } from "@workspace/api-client-react";
-import { Check, ChevronRight, ExternalLink, FlaskConical, LocateFixed, Loader2, MapPin, ShieldCheck, X } from "lucide-react";
+import { Check, ChevronRight, ExternalLink, LocateFixed, Loader2, MapPin, ShieldCheck, X } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/contexts/AuthContext";
-import { useDemo, type DemoSpot } from "@/contexts/DemoContext";
+import { useDemo } from "@/contexts/DemoContext";
 import { useMyProfile } from "@/hooks/use-my-profile";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/Button";
@@ -136,23 +136,12 @@ function MapInvalidator() {
   return null;
 }
 
-const getMarkerIcon = (severity: string, status: string, isDemo = false) => {
-  let color = "#f59e0b";
-  let size = 22;
-
-  if (status === "cleaned") {
-    color = isDemo ? "#a3e635" : "#10b981";
-    size = 18;
-  } else if (severity === "high") {
-    color = isDemo ? "#fb923c" : "#ef4444";
-    size = 28;
-  } else if (severity === "medium") {
-    color = isDemo ? "#fbbf24" : "#f59e0b";
-    size = 22;
-  } else if (severity === "low") {
-    color = isDemo ? "#86efac" : "#22c55e";
-    size = 18;
-  }
+const getMarkerIcon = (severity: string, status: string) => {
+  const [color, size] =
+    status === "cleaned" ? ["#10b981", 18]
+    : severity === "high" ? ["#ef4444", 28]
+    : severity === "low" ? ["#22c55e", 18]
+    : ["#f59e0b", 22];
 
   const html = `
     <div style="
@@ -160,10 +149,9 @@ const getMarkerIcon = (severity: string, status: string, isDemo = false) => {
       width: ${size}px;
       height: ${size}px;
       border-radius: 50%;
-      border: 3px ${isDemo ? "dashed" : "solid"} white;
+      border: 3px solid white;
       box-shadow: 0 3px 10px rgba(0,0,0,0.35);
       transform: translate(-50%, -50%);
-      ${isDemo ? "opacity: 0.85;" : ""}
     "></div>
   `;
 
@@ -241,32 +229,28 @@ const FILTERS: { id: StatusFilter; label: string }[] = [
   { id: "all", label: "All" },
 ];
 
-type AnySpot = TrashSpot | DemoSpot;
-
 export default function MapPage() {
   const { isLoading: authLoading } = useAuth();
-  const { isDemoMode, demoUser } = useDemo();
+  const { isDemoMode } = useDemo();
   const { data: profile, isLoading: profileLoading } = useMyProfile();
   const [filter, setFilter] = useState<StatusFilter>("active");
-  const [selectedSpot, setSelectedSpot] = useState<AnySpot | null>(null);
+  const [selectedSpot, setSelectedSpot] = useState<TrashSpot | null>(null);
 
   const [gps, setGps] = useState<[number, number] | null>(null);
   const [locating, setLocating] = useState(false);
   const [showDeniedSheet, setShowDeniedSheet] = useState(false);
   const [flyTrigger, setFlyTrigger] = useState(0);
 
-  const { data: realSpots, isLoading, isError, refetch: refetchSpots } = useListTrashSpots();
+  const { data: spots, isLoading, isError, refetch: refetchSpots } = useListTrashSpots();
   const { data: partners } = useListPartners();
-  const { data: pending } = useListPendingCleanups({
-    query: { enabled: !isDemoMode, queryKey: getListPendingCleanupsQueryKey() },
-  });
+  const { data: pending } = useListPendingCleanups();
   const toVerify = (pending ?? []).filter((c) => !c.hasVoted && c.userId !== profile?.id).length;
 
-  const homeLat = isDemoMode ? demoUser?.homeLat : profile?.homeLat;
-  const homeLng = isDemoMode ? demoUser?.homeLng : profile?.homeLng;
+  const homeLat = profile?.homeLat;
+  const homeLng = profile?.homeLng;
   const cityLat = profile?.cityLat;
   const cityLng = profile?.cityLng;
-  const profileReady = isDemoMode || (!authLoading && !profileLoading);
+  const profileReady = !profileLoading && (isDemoMode || !authLoading);
   const hasPlace = (homeLat != null && homeLng != null) || (cityLat != null && cityLng != null);
 
   const target = useMemo<View | null>(() => {
@@ -278,8 +262,7 @@ export default function MapPage() {
   }, [profileReady, homeLat, homeLng, cityLat, cityLng, gps]);
   const start = useRef<View>(target ?? WORLD_VIEW);
 
-  const allSpots: AnySpot[] = [...(realSpots ?? []), ...(isDemoMode ? (demoUser?.spots ?? []) : [])];
-  const visibleSpots = allSpots.filter((s) =>
+  const visibleSpots = (spots ?? []).filter((s) =>
     filter === "all" ? true : filter === "cleaned" ? s.status === "cleaned" : s.status !== "cleaned",
   );
 
@@ -326,12 +309,11 @@ export default function MapPage() {
           <div className="min-w-0">
             <h1 className="text-lg leading-tight truncate flex items-center gap-2">
               Cleanup map
-              {isDemoMode && <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><FlaskConical size={11} /> Demo</span>}
             </h1>
             <p className="text-xs text-muted-foreground truncate" data-testid="text-spot-count">
               {isLoading ? "Loading spots" : isError ? (
                 <button onClick={() => refetchSpots()} className="underline font-bold">Spots did not load. Try again</button>
-              ) : `${visibleSpots.length} ${visibleSpots.length === 1 ? "spot" : "spots"} worldwide`}
+              ) : `${visibleSpots.length} ${visibleSpots.length === 1 ? "spot" : "spots"} ${isDemoMode ? "in the demo" : "worldwide"}`}
             </p>
           </div>
           <Link href="/verify" data-testid="link-verify" className="shrink-0 min-h-11 px-3.5 rounded-2xl bg-secondary/12 text-sky-800 font-bold text-sm flex items-center gap-1.5">
@@ -409,10 +391,9 @@ export default function MapPage() {
           })}
 
           {visibleSpots.map((spot) => {
-            const isDemo = "isDemo" in spot;
             const label = spot.status === "cleaned" ? "Cleaned" : spot.status === "in_progress" ? "Awaiting verification" : `${spot.severity} priority`;
             return (
-              <Marker key={`${isDemo ? "demo" : "real"}-${spot.id}`} position={[spot.latitude, spot.longitude]} icon={getMarkerIcon(spot.severity, spot.status, isDemo)} title={spot.title || "Reported trash"}>
+              <Marker key={spot.id} position={[spot.latitude, spot.longitude]} icon={getMarkerIcon(spot.severity, spot.status)} title={spot.title || "Reported trash"}>
                 <Popup>
                   <div className="font-sans p-3.5">
                     <p className="font-display font-extrabold text-base leading-tight pr-7 break-words">{spot.title || "Reported trash"}</p>
@@ -444,7 +425,7 @@ export default function MapPage() {
         <SpotDetailSheet
           spot={selectedSpot}
           onClose={() => setSelectedSpot(null)}
-          currentUserId={isDemoMode ? null : (profile?.id ?? null)}
+          currentUserId={profile?.id ?? null}
           onDelete={() => { setSelectedSpot(null); refetchSpots(); }}
         />
       )}

@@ -14,9 +14,9 @@ import { Input, Textarea, Label } from "@/components/ui/Input";
 import { PhotoField } from "@/components/PhotoField";
 import { PageBody, PageTitle } from "@/components/States";
 import { toast } from "@/hooks/use-toast";
-import { AlertTriangle, FlaskConical, Loader2, LocateFixed, MapPin, Megaphone, Navigation, UserPlus } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
+import { AlertTriangle, FlaskConical, Loader2, LocateFixed, MapPin, Megaphone, Navigation, } from "lucide-react";
 import { WORLD_VIEW } from "@/lib/geo";
+import { EXAMPLE_PHOTOS } from "@/demo/data";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap, ZoomControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -90,11 +90,11 @@ const xpBySeverity: Record<Severity, number> = { low: 50, medium: 150, high: 300
 export default function ReportPage() {
   const [, setRoute] = useLocation();
   const queryClient = useQueryClient();
-  const { isDemoMode, addDemoReport, addDemoXP, unlockDemoAchievement, demoUser } = useDemo();
-  const { login } = useAuth();
+  const { isDemoMode } = useDemo();
   const { data: profile } = useMyProfile();
 
-  const geo = useGeolocation(true);
+  // The demo is set somewhere else in the world, so it does not ask where you are.
+  const geo = useGeolocation(!isDemoMode);
   const [pin, setPin] = useState<[number, number] | null>(null);
   const [gpsView, setGpsView] = useState<[number, number] | null>(null);
   const pinnedByHand = useRef(false);
@@ -104,7 +104,6 @@ export default function ReportPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [severity, setSeverity] = useState<Severity>("medium");
-  const [demoSubmitting, setDemoSubmitting] = useState(false);
   const { upload, isUploading } = usePhotoUpload();
 
   const cityLat = profile?.cityLat;
@@ -148,7 +147,6 @@ export default function ReportPage() {
 
   const handleFile = async (file: File) => {
     setPreview(URL.createObjectURL(file));
-    if (isDemoMode) return;
     setImagePath("");
     const path = await upload(file);
     if (path) setImagePath(path);
@@ -163,45 +161,21 @@ export default function ReportPage() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!pin) return;
-    if (!isDemoMode) {
-      if (!imagePath) return;
-      reportSpot({
-        data: {
-          latitude: pin[0],
-          longitude: pin[1],
-          severity,
-          imageObjectPath: imagePath,
-          title: title.trim() || undefined,
-          description: description.trim() || undefined,
-        },
-      });
-      return;
-    }
-    setDemoSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    addDemoReport({
-      latitude: pin[0],
-      longitude: pin[1],
-      severity,
-      imageBeforeUrl: preview || null,
-      title: title || "My example spot",
-      description,
-      status: "active",
-      xpReward: xpBySeverity[severity],
-      confirmCount: 0,
-      reportedBy: "demo_explorer",
+    if (!pin || !imagePath) return;
+    reportSpot({
+      data: {
+        latitude: pin[0],
+        longitude: pin[1],
+        severity,
+        imageObjectPath: imagePath,
+        title: title.trim() || undefined,
+        description: description.trim() || undefined,
+      },
     });
-    addDemoXP(25, "Reporting trash");
-    unlockDemoAchievement("first_report");
-    if ((demoUser?.totalReports ?? 0) + 1 >= 10) unlockDemoAchievement("ten_reports");
-    toast({ title: "Spot reported, +25 XP", description: "This is the demo, so only you can see it." });
-    setDemoSubmitting(false);
-    setRoute("/map");
   };
 
   const missing = [
-    !isDemoMode && !imagePath && !isUploading && "a photo",
+    !imagePath && !isUploading && "a photo",
     !pin && "a pin on the map",
   ].filter(Boolean).join(" and ");
   const canSubmit = !missing && !isUploading;
@@ -213,7 +187,7 @@ export default function ReportPage() {
         {isDemoMode && (
           <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 mb-5 text-sm">
             <FlaskConical size={18} className="shrink-0 mt-0.5" />
-            <p>You are in the demo. Your report stays on this phone and the photo is not uploaded.</p>
+            <p>Demo: your report and photo stay in this browser.</p>
           </div>
         )}
 
@@ -221,8 +195,14 @@ export default function ReportPage() {
           <form onSubmit={handleSubmit} className="space-y-6">
 
             <div>
-              <Label>{isDemoMode ? "Photo (optional in the demo)" : "Photo"}</Label>
+              <Label>Photo</Label>
               <PhotoField preview={preview} uploading={isUploading} hint="Show the whole area" onFile={handleFile} />
+              {isDemoMode && (
+                <Button type="button" variant="outline" className="w-full mt-2" data-testid="button-example-photo"
+                  onClick={() => { setPreview(EXAMPLE_PHOTOS.litter); setImagePath(EXAMPLE_PHOTOS.litter); }}>
+                  Use an example photo
+                </Button>
+              )}
             </div>
 
             {/* ── Severity ── */}
@@ -357,17 +337,13 @@ export default function ReportPage() {
             </div>
 
             <div>
-              <Button type="submit" size="lg" className="w-full" data-testid="button-submit-report" isLoading={isPending || isUploading || demoSubmitting} disabled={!canSubmit}>
+              <Button type="submit" size="lg" className="w-full" data-testid="button-submit-report" isLoading={isPending || isUploading} disabled={!canSubmit}>
                 {isUploading ? "Uploading photo" : "Send report"}
               </Button>
               <p className="text-sm text-muted-foreground text-center mt-3" aria-live="polite">
                 {missing ? `Still needed: ${missing}.` : "Your first 5 reports in 24 hours earn 25 XP each."}
               </p>
             </div>
-
-            {isDemoMode && (
-              <Button type="button" variant="ghost" onClick={login} className="w-full gap-2 text-sm px-2"><UserPlus size={17} /> Sign up to send real reports</Button>
-            )}
           </form>
         </Card>
     </PageBody>

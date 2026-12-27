@@ -8,8 +8,7 @@ import {
 import { Check, ChevronRight, Coffee, Coins, Gift, MapPin, Share2, Ticket } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Sheet } from "@/components/Sheet";
-import { EmptyState, ErrorState, PageBody, PageTitle, SignUpPrompt, SkeletonList } from "@/components/States";
-import { useAuth } from "@/contexts/AuthContext";
+import { EmptyState, ErrorState, PageBody, PageTitle, SkeletonList } from "@/components/States";
 import { useDemo } from "@/contexts/DemoContext";
 import { useMyProfile } from "@/hooks/use-my-profile";
 import { toast } from "@/hooks/use-toast";
@@ -50,7 +49,6 @@ async function tellACafe() {
 export default function RewardsPage() {
   const queryClient = useQueryClient();
   const { isDemoMode } = useDemo();
-  const { login } = useAuth();
   const { data: profile } = useMyProfile();
   const country = profile?.countryCode ?? undefined;
 
@@ -61,9 +59,7 @@ export default function RewardsPage() {
 
   const showWorld = worldwide || !country;
   const rewards = useListRewards(showWorld ? undefined : { countryCode: country });
-  const codes = useListMyRedemptions({
-    query: { enabled: !isDemoMode, queryKey: getListMyRedemptionsQueryKey() },
-  });
+  const codes = useListMyRedemptions();
   const redeem = useRedeemReward({
     mutation: {
       onSuccess: (r) => {
@@ -87,35 +83,25 @@ export default function RewardsPage() {
     <PageBody>
       <PageTitle icon={Gift} title="Rewards" />
 
-      {isDemoMode ? (
-        <div className="mb-6">
-          <SignUpPrompt title="Points need an account" next="/rewards">
-            Sign up to earn real points and swap them for the rewards below.
-          </SignUpPrompt>
-        </div>
-      ) : (
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 text-amber-950 p-5 mb-5">
-          <Coins className="absolute -right-5 -bottom-6 opacity-20" size={140} />
-          <p className="font-bold text-sm">Points to spend</p>
-          <p className="font-display font-black text-6xl leading-none my-1.5" data-testid="text-points">{points.toLocaleString()}</p>
-          <p className="text-sm font-medium max-w-[34ch]">
-            Every XP is also a point. Spending points never lowers your {(profile?.xp ?? 0).toLocaleString()} XP or your level.
-          </p>
-        </div>
-      )}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 text-amber-950 p-5 mb-5">
+        <Coins className="absolute -right-5 -bottom-6 opacity-20" size={140} />
+        <p className="font-bold text-sm">Points to spend</p>
+        <p className="font-display font-black text-6xl leading-none my-1.5" data-testid="text-points">{points.toLocaleString()}</p>
+        <p className="text-sm font-medium max-w-[34ch]">
+          Every XP is also a point. Spending points never lowers your {(profile?.xp ?? 0).toLocaleString()} XP or your level.
+        </p>
+      </div>
 
-      {!isDemoMode && (
-        <div className="grid grid-cols-2 gap-1 bg-muted p-1 rounded-2xl mb-5" role="tablist">
-          {(["rewards", "codes"] as const).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} data-testid={`tab-${t}`} onClick={() => setTab(t)}
-              className={`min-h-11 rounded-xl font-bold text-sm ${tab === t ? "bg-card shadow-sm" : "text-muted-foreground"}`}>
-              {t === "rewards" ? "Rewards" : `My codes${codes.data?.length ? ` (${codes.data.length})` : ""}`}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-2 gap-1 bg-muted p-1 rounded-2xl mb-5" role="tablist">
+        {(["rewards", "codes"] as const).map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} data-testid={`tab-${t}`} onClick={() => setTab(t)}
+            className={`min-h-11 rounded-xl font-bold text-sm ${tab === t ? "bg-card shadow-sm" : "text-muted-foreground"}`}>
+            {t === "rewards" ? "Rewards" : `My codes${codes.data?.length ? ` (${codes.data.length})` : ""}`}
+          </button>
+        ))}
+      </div>
 
-      {tab === "rewards" || isDemoMode ? (
+      {tab === "rewards" ? (
         <>
           <div className="flex items-center justify-between gap-3 mb-3">
             <h2 className="font-display font-extrabold text-lg min-w-0 truncate">
@@ -156,9 +142,7 @@ export default function RewardsPage() {
                     <div className="w-[108px] shrink-0 border-l-2 border-dashed border-border bg-amber-50 p-3 flex flex-col items-center justify-center text-center">
                       <span className="font-display font-black text-2xl leading-none text-amber-800">{r.pointsCost.toLocaleString()}</span>
                       <span className="text-xs font-bold text-amber-800 mb-2.5">points</span>
-                      {isDemoMode ? (
-                        <Button size="sm" className="w-full px-1" onClick={login}>Sign up</Button>
-                      ) : missing > 0 ? (
+                      {missing > 0 ? (
                         <span className="text-xs font-medium text-amber-900 leading-tight">{missing.toLocaleString()} more to go</span>
                       ) : (
                         <Button size="sm" className="w-full px-1" data-testid={`button-redeem-${r.id}`} onClick={() => setChosen(r)}>Redeem</Button>

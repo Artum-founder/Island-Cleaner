@@ -5,16 +5,16 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDemo } from "@/contexts/DemoContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { usePhotoUpload } from "@/hooks/use-photo-upload";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Label } from "@/components/ui/Input";
 import { PhotoField } from "@/components/PhotoField";
 import { EmptyState, ErrorState, PageBody, SkeletonList } from "@/components/States";
 import { toast } from "@/hooks/use-toast";
-import { CheckCircle, ChevronLeft, FlaskConical, Hourglass, Navigation, UserPlus } from "lucide-react";
+import { CheckCircle, ChevronLeft, FlaskConical, Hourglass, Navigation, } from "lucide-react";
 import { getImageUrl } from "@/lib/utils";
 import { osmLink } from "@/lib/geo";
+import { EXAMPLE_PHOTOS } from "@/demo/data";
 import { ShareModal } from "@/components/share/ShareModal";
 import { CleanupShareCard } from "@/components/share/CleanupShareCard";
 
@@ -24,13 +24,11 @@ export default function CleanupPage({ params }: { params: { spotId: string } }) 
   const spotId = parseInt(params.spotId);
   const [, setRoute] = useLocation();
   const queryClient = useQueryClient();
-  const { isDemoMode, addDemoCleanup, addDemoXP, unlockDemoAchievement, demoUser } = useDemo();
-  const { login } = useAuth();
+  const { isDemoMode } = useDemo();
 
   const { data: spot, isLoading, error, refetch } = useGetTrashSpot(spotId);
   const [imagePath, setImagePath] = useState("");
   const [preview, setPreview] = useState("");
-  const [demoSubmitting, setDemoSubmitting] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const { upload, isUploading } = usePhotoUpload();
 
@@ -55,7 +53,6 @@ export default function CleanupPage({ params }: { params: { spotId: string } }) 
 
   const handleFile = async (file: File) => {
     setPreview(URL.createObjectURL(file));
-    if (isDemoMode) return;
     setImagePath("");
     const path = await upload(file);
     if (path) setImagePath(path);
@@ -64,19 +61,8 @@ export default function CleanupPage({ params }: { params: { spotId: string } }) 
 
   const xpReward = spot?.xpReward ?? 150;
 
-  const handleSubmit = async () => {
-    if (!isDemoMode) {
-      if (imagePath) submit({ data: { spotId, imageObjectPath: imagePath } });
-      return;
-    }
-    setDemoSubmitting(true);
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    addDemoCleanup(String(spotId), preview, xpReward);
-    addDemoXP(xpReward, "Demo cleanup");
-    unlockDemoAchievement("first_cleanup");
-    if ((demoUser?.totalCleanups ?? 0) + 1 >= 5) unlockDemoAchievement("five_cleanups");
-    setDemoSubmitting(false);
-    setShowShare(true);
+  const handleSubmit = () => {
+    if (imagePath) submit({ data: { spotId, imageObjectPath: imagePath } });
   };
 
   const back = (
@@ -112,7 +98,7 @@ export default function CleanupPage({ params }: { params: { spotId: string } }) 
         {isDemoMode && (
           <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl px-4 py-3 mb-5 text-sm">
             <FlaskConical size={18} className="shrink-0 mt-0.5" />
-            <p>You are in the demo. This cleanup stays on this phone only.</p>
+            <p>Demo: example neighbours will confirm your cleanup within seconds.</p>
           </div>
         )}
 
@@ -136,17 +122,19 @@ export default function CleanupPage({ params }: { params: { spotId: string } }) 
           size="lg"
           className="w-full mt-5"
           data-testid="button-submit-cleanup"
-          isLoading={isPending || isUploading || demoSubmitting}
-          disabled={isDemoMode ? !preview : !imagePath}
+          isLoading={isPending || isUploading}
+          disabled={!imagePath}
           onClick={handleSubmit}
         >
           {isUploading ? "Uploading photo" : "Send cleanup"}
         </Button>
-        {isDemoMode ? (
-          <Button variant="ghost" onClick={login} className="w-full mt-2 gap-2 text-sm px-2"><UserPlus size={17} /> Sign up to send real cleanups</Button>
-        ) : (
-          <p className="text-sm text-muted-foreground text-center mt-3">Three people need to confirm it before you get your XP. The first to clean a spot earns a bonus.</p>
+        {isDemoMode && (
+          <Button variant="outline" className="w-full mt-2" data-testid="button-example-photo"
+            onClick={() => { setPreview(EXAMPLE_PHOTOS.clean); setImagePath(EXAMPLE_PHOTOS.clean); }}>
+            Use an example photo
+          </Button>
         )}
+        <p className="text-sm text-muted-foreground text-center mt-3">Three people need to confirm it before you get your XP. The first to clean a spot earns a bonus.</p>
       </PageBody>
 
     {/* Share modal — appears after successful submission */}

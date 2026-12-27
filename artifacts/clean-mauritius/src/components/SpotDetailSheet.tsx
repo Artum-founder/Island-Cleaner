@@ -1,23 +1,18 @@
 import { useState } from "react";
-import { X, MapPin, CheckCircle, Clock, Users, Trash2, FlaskConical, ChevronRight, AlertTriangle, Loader2, Hourglass, Eye } from "lucide-react";
+import { X, MapPin, CheckCircle, Clock, Users, Trash2, AlertTriangle, Loader2, Hourglass, Eye } from "lucide-react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetMyProfileQueryKey, getGetTrashSpotQueryKey, getListTrashSpotsQueryKey,
   useGetTrashSpot, useDeleteTrashSpot, useVoteOnSpot, type TrashSpot,
 } from "@workspace/api-client-react";
-import type { DemoSpot } from "@/contexts/DemoContext";
 import { toast } from "@/hooks/use-toast";
 import { osmLink } from "@/lib/geo";
 import { buttonClass } from "@/components/ui/Button";
 import { getImageUrl } from "@/lib/utils";
 
-type RealSpot = TrashSpot;
-
-type SelectedSpot = DemoSpot | RealSpot;
-
 interface Props {
-  spot: SelectedSpot;
+  spot: TrashSpot;
   onClose: () => void;
   onDelete?: () => void;
   currentUserId?: string | null;
@@ -39,7 +34,7 @@ function timeAgo(dateStr: string) {
   return `${Math.floor(days / 30)}mo ago`;
 }
 
-function RealSpotContent({
+function SpotContent({
   spotId,
   baseSpot,
   onClose,
@@ -47,7 +42,7 @@ function RealSpotContent({
   currentUserId,
 }: {
   spotId: number;
-  baseSpot: RealSpot;
+  baseSpot: TrashSpot;
   onClose: () => void;
   onDelete?: () => void;
   currentUserId?: string | null;
@@ -268,80 +263,7 @@ function RealSpotContent({
   );
 }
 
-function DemoSpotContent({ spot, onClose }: { spot: DemoSpot; onClose: () => void }) {
-  const sev = SEVERITY_CONFIG[spot.severity as keyof typeof SEVERITY_CONFIG] ?? SEVERITY_CONFIG.medium;
-  const isCleaned = spot.status === "cleaned";
-
-  return (
-    <>
-      {/* Image placeholder with pattern */}
-      <div className="relative w-full h-48 bg-amber-50 overflow-hidden flex-shrink-0 flex items-center justify-center">
-        <div className="text-center text-amber-400">
-          <Trash2 size={40} className="mx-auto mb-2 opacity-40" />
-          <p className="text-xs font-semibold opacity-60">Example spot, no photo</p>
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-        <div className="absolute bottom-3 left-3 bg-primary text-primary-foreground font-black text-sm px-3 py-1.5 rounded-xl shadow-lg">
-          +{spot.xpReward} XP
-        </div>
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute top-3 right-3 w-11 h-11 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center text-white"
-        >
-          <X size={16} />
-        </button>
-      </div>
-
-      <div className="px-5 pt-4 flex-1 overflow-y-auto">
-        {/* Demo badge */}
-        <div className="flex items-center gap-1.5 text-amber-600 text-xs font-bold mb-3 bg-amber-50 border border-amber-100 px-3 py-1.5 rounded-xl w-fit">
-          <FlaskConical size={12} /> Example spot
-        </div>
-
-        <div className="flex items-center gap-2 mb-2">
-          <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full ${sev.bg} ${sev.text}`}>
-            <span className={`w-2 h-2 rounded-full ${sev.dot}`} />
-            {sev.label}
-          </span>
-        </div>
-        <h2 className="text-lg font-bold leading-snug mb-2">{spot.title}</h2>
-
-        <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4">
-          <span className="flex items-center gap-1"><Clock size={12} /> {timeAgo(spot.createdAt)}</span>
-          <span className="flex items-center gap-1"><MapPin size={12} /> {spot.latitude.toFixed(4)}, {spot.longitude.toFixed(4)}</span>
-        </div>
-
-        {spot.description && (
-          <p className="text-sm text-foreground/75 leading-relaxed mb-4">{spot.description}</p>
-        )}
-
-        <div className="flex items-center gap-2 mb-4 bg-muted/50 rounded-xl px-3 py-2.5">
-          <Users size={15} className="text-muted-foreground shrink-0" />
-          <span className="text-sm font-semibold">
-            {spot.confirmCount} {spot.confirmCount === 1 ? "person has" : "people have"} confirmed this spot
-          </span>
-        </div>
-      </div>
-
-      <div className="px-5 pb-5 pt-3 border-t border-border flex-shrink-0"
-           >
-        <div className="w-full py-3 bg-amber-50 text-amber-700 text-center font-bold text-sm rounded-xl border border-amber-200">
-          This is an example, so there is nothing to clean
-        </div>
-        {!isCleaned && (
-          <Link href="/report" onClick={onClose} className="w-full mt-1 min-h-11 flex items-center justify-center gap-1.5 text-sm font-semibold text-green-700">
-            Try reporting a spot <ChevronRight size={15} />
-          </Link>
-        )}
-      </div>
-    </>
-  );
-}
-
 export function SpotDetailSheet({ spot, onClose, onDelete, currentUserId }: Props) {
-  const isDemo = "isDemo" in spot && spot.isDemo === true;
-
   return (
     <>
       {/* Backdrop */}
@@ -360,17 +282,7 @@ export function SpotDetailSheet({ spot, onClose, onDelete, currentUserId }: Prop
           <div className="w-10 h-1 rounded-full bg-border" />
         </div>
 
-        {isDemo ? (
-          <DemoSpotContent spot={spot as DemoSpot} onClose={onClose} />
-        ) : (
-          <RealSpotContent
-            spotId={(spot as RealSpot).id}
-            baseSpot={spot as RealSpot}
-            onClose={onClose}
-            onDelete={onDelete}
-            currentUserId={currentUserId}
-          />
-        )}
+        <SpotContent spotId={spot.id} baseSpot={spot} onClose={onClose} onDelete={onDelete} currentUserId={currentUserId} />
       </div>
     </>
   );

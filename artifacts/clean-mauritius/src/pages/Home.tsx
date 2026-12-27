@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
 import { Building2, Camera, Gift, Leaf, School, Sparkles, UsersRound } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Splash } from "@/components/Splash";
+import { DemoPlacePicker } from "@/components/DemoPlacePicker";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDemo } from "@/contexts/DemoContext";
 import { useMyProfile } from "@/hooks/use-my-profile";
@@ -23,7 +24,8 @@ const FOR = [
 
 export default function Home() {
   const { isAuthenticated, isLoading, login, logout } = useAuth();
-  const { isDemoMode, enterDemoMode } = useDemo();
+  const { isDemoMode } = useDemo();
+  const [picking, setPicking] = useState(false);
   const [, setLocation] = useLocation();
   const { data: profile } = useMyProfile();
   const playing = isAuthenticated || isDemoMode;
@@ -63,7 +65,7 @@ export default function Home() {
               ) : (
                 <>
                   <Button onClick={login} size="lg" className="sm:flex-1" data-testid="button-sign-up">Join free</Button>
-                  <Button onClick={() => { enterDemoMode(); setLocation("/map"); }} size="lg" variant="outline" data-testid="button-try-demo" className="sm:flex-1 bg-white/15 border-white/35 text-white hover:bg-white/25">
+                  <Button onClick={() => setPicking(true)} size="lg" variant="outline" data-testid="button-try-demo" className="sm:flex-1 bg-white/15 border-white/35 text-white hover:bg-white/25">
                     Try it first
                   </Button>
                 </>
@@ -81,6 +83,8 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+
+      <DemoPlacePicker open={picking} onClose={() => setPicking(false)} onPicked={() => setLocation("/map")} />
 
       <section className="max-w-5xl mx-auto px-6 py-14 md:py-20">
         <h2 className="text-3xl md:text-5xl font-display font-black mb-8 max-w-[16ch] leading-[1.05]">From trash to coffee in three steps</h2>

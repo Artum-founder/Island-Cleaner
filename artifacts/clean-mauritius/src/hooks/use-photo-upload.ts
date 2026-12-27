@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useUpload } from "@workspace/object-storage-web";
 import { toast } from "@/hooks/use-toast";
+import { isDemoActive } from "@/demo/backend";
 
 const MAX_SIDE = 1600;
 
@@ -31,6 +32,14 @@ async function downscale(file: File, maxSide: number): Promise<File> {
   }
 }
 
+const toDataUrl = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
 export function usePhotoUpload(maxSide = MAX_SIDE) {
   const [isBusy, setIsBusy] = useState(false);
   const { uploadFile } = useUpload({
@@ -42,6 +51,8 @@ export function usePhotoUpload(maxSide = MAX_SIDE) {
   const upload = async (file: File): Promise<string | null> => {
     setIsBusy(true);
     try {
+      // The demo keeps a small copy in the browser instead of uploading it.
+      if (isDemoActive()) return await toDataUrl(await downscale(file, 640));
       const res = await uploadFile(await downscale(file, maxSide));
       return res?.objectPath ?? null;
     } finally {

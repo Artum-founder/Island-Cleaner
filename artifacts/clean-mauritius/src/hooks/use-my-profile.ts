@@ -2,11 +2,11 @@ import { useGetMyProfile, getGetMyProfileQueryKey } from "@workspace/api-client-
 import { useAuth } from "@/contexts/AuthContext";
 import { useDemo } from "@/contexts/DemoContext";
 
-/** The signed-in person's profile. Stays disabled when signed out or in demo mode. */
+/** The signed-in person's profile, or the example one in the demo. */
 export function useMyProfile() {
   const { isAuthenticated } = useAuth();
   const { isDemoMode } = useDemo();
   return useGetMyProfile({
-    query: { enabled: isAuthenticated && !isDemoMode, queryKey: getGetMyProfileQueryKey() },
+    query: { enabled: isAuthenticated || isDemoMode, queryKey: getGetMyProfileQueryKey() },
   });
 }

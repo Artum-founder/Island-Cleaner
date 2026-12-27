@@ -31,7 +31,7 @@ export default function JoinPage({ code }: { code: string }) {
   if (!settled || signedIn) return <Splash />;
 
   const tryFirst = () => {
-    enterDemoMode();
+    enterDemoMode("mauritius");
     setLocation("/map");
   };
   const offline = !!error && (error as { status?: number }).status !== 404;

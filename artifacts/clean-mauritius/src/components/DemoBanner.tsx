@@ -1,38 +1,24 @@
-import React, { useState } from "react";
 import { useDemo } from "@/contexts/DemoContext";
-import { AlertTriangle, X, UserPlus } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { PLACES } from "@/demo/data";
 
 export function DemoBanner() {
-  const { isDemoMode } = useDemo();
+  const { place, enterDemoMode } = useDemo();
   const { login } = useAuth();
-  const [dismissed, setDismissed] = useState(false);
-
-  if (!isDemoMode || dismissed) return null;
+  if (!place) return null;
 
   return (
-    <div className="bg-amber-600 text-white pl-4 pr-1 py-1 flex items-center justify-between gap-3 text-sm font-semibold shadow-md z-[500] relative">
-      <div className="flex items-center gap-2 min-w-0">
-        <AlertTriangle size={16} className="shrink-0" />
-        <span className="truncate">
-          Demo: nothing is saved
-        </span>
+    <div className="bg-amber-100 text-amber-950 px-3 py-1 flex items-center gap-2 text-sm font-bold z-[500] relative">
+      <span className="shrink-0">Demo</span>
+      <div className="flex bg-amber-200/70 rounded-full p-0.5" role="group" aria-label="Demo location">
+        {Object.values(PLACES).map((p) => (
+          <button key={p.id} aria-pressed={place === p.id} data-testid={`demo-place-${p.id}`} onClick={() => enterDemoMode(p.id)}
+            className={`min-h-10 px-3 rounded-full text-xs ${place === p.id ? "bg-white shadow-sm" : ""}`}>
+            {p.name}
+          </button>
+        ))}
       </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <button
-          onClick={login}
-          className="flex items-center gap-1.5 bg-white text-amber-700 px-3 min-h-11 my-0.5 rounded-full text-xs font-bold hover:bg-amber-50 transition-colors whitespace-nowrap"
-        >
-          <UserPlus size={12} /> Sign up free
-        </button>
-        <button
-          onClick={() => setDismissed(true)}
-          className="w-11 h-11 flex items-center justify-center text-white/80 hover:text-white transition-colors"
-          aria-label="Dismiss"
-        >
-          <X size={16} />
-        </button>
-      </div>
+      <button onClick={login} className="ml-auto min-h-11 text-xs underline shrink-0">Sign up free</button>
     </div>
   );
 }

@@ -12,6 +12,6 @@ export const AVATAR_FALLBACK =
 export function getImageUrl(pathOrUrl: string | null | undefined): string {
   if (!pathOrUrl) return AVATAR_FALLBACK;
   if (pathOrUrl.startsWith('http') || pathOrUrl.startsWith('data:') || pathOrUrl.startsWith('blob:')) return pathOrUrl;
-  if (pathOrUrl.startsWith('/api/')) return pathOrUrl;
+  if (pathOrUrl.startsWith('/api/') || pathOrUrl.startsWith(`${import.meta.env.BASE_URL}images/`)) return pathOrUrl;
   return pathOrUrl.startsWith('/objects/') ? `/api/storage${pathOrUrl}` : `/api/storage/objects/${pathOrUrl}`;
 }

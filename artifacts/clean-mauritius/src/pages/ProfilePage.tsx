@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetLeaderboardQueryKey, getGetMyAchievementsQueryKey, getGetMyProfileQueryKey,
@@ -7,7 +7,7 @@ import {
   type CityResult, type UpdateProfileBody, type UserProfile,
 } from "@workspace/api-client-react";
 import {
-  Award, Building2, Camera, ChevronRight, Coins, Flame, FlaskConical, Home, Info, Leaf, Loader2, LogOut, MapPin,
+  Award, Building2, Camera, ChevronRight, Coins, Flame, Home, Info, Leaf, Loader2, LogOut, MapPin,
   Pencil, School, Share2, ShieldCheck, Sparkles, Trophy, UserCog, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -17,11 +17,11 @@ import { Avatar } from "@/components/Avatar";
 import { CitySearch, CountrySelect } from "@/components/LocationPicker";
 import { PartnerPicker } from "@/components/PartnerPicker";
 import { Sheet } from "@/components/Sheet";
-import { EmptyState, ErrorState, PageBody, SignUpPrompt, SkeletonList } from "@/components/States";
+import { EmptyState, ErrorState, PageBody, SkeletonList } from "@/components/States";
 import { ShareModal } from "@/components/share/ShareModal";
 import { ProfileShareCard } from "@/components/share/ProfileShareCard";
 import { useAuth } from "@/contexts/AuthContext";
-import { useDemo, type DemoUser } from "@/contexts/DemoContext";
+import { useDemo } from "@/contexts/DemoContext";
 import { useMyProfile } from "@/hooks/use-my-profile";
 import { usePhotoUpload } from "@/hooks/use-photo-upload";
 import { toast } from "@/hooks/use-toast";
@@ -33,7 +33,7 @@ const fail = (title: string, err: unknown) =>
   toast({ title, description: (err as Error).message, variant: "destructive" });
 
 function Hero({ person, avatar, children }: {
-  person: Pick<UserProfile | DemoUser, "displayName" | "username" | "level" | "xp">; avatar: ReactNode; children?: ReactNode;
+  person: Pick<UserProfile, "displayName" | "username" | "level" | "xp">; avatar: ReactNode; children?: ReactNode;
 }) {
   const goal = xpForNextLevel(person.level || 1);
   return (
@@ -57,7 +57,7 @@ function Hero({ person, avatar, children }: {
   );
 }
 
-function Stats({ person }: { person: Pick<UserProfile | DemoUser, "totalCleanups" | "totalReports" | "streakDays"> }) {
+function Stats({ person }: { person: Pick<UserProfile, "totalCleanups" | "totalReports" | "streakDays"> }) {
   return (
     <dl className="grid grid-cols-3 bg-card rounded-3xl border border-border divide-x divide-border">
       {([
@@ -128,46 +128,13 @@ function Badges({ badges }: { badges: { key: string; name: string; description: 
   );
 }
 
-function DemoProfile({ user }: { user: DemoUser }) {
-  const { exitDemoMode } = useDemo();
-  return (
-    <PageBody>
-      <div className="space-y-6">
-        <Hero person={user} avatar={<Avatar name={user.displayName} size={72} />} />
-        <Stats person={user} />
-        <SignUpPrompt title="Keep what you earn" next="/profile">
-          This is a demo profile. Create an account to save your XP, join a team and swap points for rewards.
-        </SignUpPrompt>
-        <Badges badges={user.achievements} />
-        <section>
-          <h2 className="font-display font-extrabold text-lg mb-2 ml-1">Example spots</h2>
-          <ul className="bg-card rounded-3xl border border-border divide-y divide-border">
-            {user.spots.map((s) => (
-              <li key={s.id} className="px-4 py-3 flex items-center gap-3">
-                <span className={`w-3 h-3 rounded-full shrink-0 ${s.status === "cleaned" ? "bg-emerald-600" : s.severity === "high" ? "bg-red-500" : s.severity === "medium" ? "bg-amber-500" : "bg-green-500"}`} />
-                <span className="flex-1 min-w-0 font-medium truncate">{s.title}</span>
-                <span className="text-sm font-bold text-green-700 shrink-0">+{s.xpReward} XP</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <Group title="More">
-          <LinkRow href="/verify" icon={ShieldCheck} title="Verify cleanups" />
-          <LinkRow href="/teams" icon={Users} title="Teams" />
-          <LinkRow href="/environment" icon={Leaf} title="For organisations" />
-          <LinkRow href="/about" icon={Info} title="About Island Cleaner" />
-          <EditRow icon={FlaskConical} title="Leave the demo" action="Exit" testId="button-exit-demo" onClick={exitDemoMode} />
-        </Group>
-      </div>
-    </PageBody>
-  );
-}
-
 type Editor = "name" | "city" | "home" | "organisation" | null;
 
 function SignedInProfile({ profile }: { profile: UserProfile }) {
   const queryClient = useQueryClient();
   const { logout } = useAuth();
+  const { isDemoMode, exitDemoMode } = useDemo();
+  const [, setLocation] = useLocation();
   const { data: achievements, isLoading: badgesLoading } = useGetMyAchievements({
     query: { queryKey: getGetMyAchievementsQueryKey() },
   });
@@ -289,7 +256,7 @@ function SignedInProfile({ profile }: { profile: UserProfile }) {
 
         <Group title="Account">
           <LinkRow href="/about" icon={Info} title="About Island Cleaner" />
-          <button onClick={logout} data-testid="button-sign-out-profile" className={`${ROW} text-destructive font-bold`}><LogOut size={21} /> Sign out</button>
+          <button onClick={isDemoMode ? () => { setLocation("/"); exitDemoMode(); } : logout} data-testid="button-sign-out-profile" className={`${ROW} text-destructive font-bold`}><LogOut size={21} /> {isDemoMode ? "Leave the demo" : "Sign out"}</button>
         </Group>
       </div>
 
@@ -357,10 +324,8 @@ function SignedInProfile({ profile }: { profile: UserProfile }) {
 }
 
 export default function ProfilePage() {
-  const { isDemoMode, demoUser } = useDemo();
   const { data: profile, isLoading, error, refetch } = useMyProfile();
 
-  if (isDemoMode) return demoUser ? <DemoProfile user={demoUser} /> : null;
   if (isLoading) return <PageBody><SkeletonList height="h-36" /></PageBody>;
   if (!profile) return <PageBody><ErrorState message={error?.message} onRetry={() => refetch()} /></PageBody>;
   return <SignedInProfile profile={profile} />;

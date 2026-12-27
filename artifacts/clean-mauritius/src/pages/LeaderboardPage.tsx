@@ -5,8 +5,7 @@ import { Globe, MapPin, Medal, Trophy, Users } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { buttonClass } from "@/components/ui/Button";
 import { Avatar } from "@/components/Avatar";
-import { EmptyState, ErrorState, PageBody, PageTitle, SignUpPrompt, SkeletonList } from "@/components/States";
-import { useDemo } from "@/contexts/DemoContext";
+import { EmptyState, ErrorState, PageBody, PageTitle, SkeletonList } from "@/components/States";
 import { useMyProfile } from "@/hooks/use-my-profile";
 import { countryName } from "@/lib/countries";
 
@@ -21,7 +20,6 @@ const MEDALS = ["text-yellow-500", "text-slate-400", "text-amber-700"];
 
 export default function LeaderboardPage() {
   const [tab, setTab] = useState<Tab>("global");
-  const { isDemoMode, demoUser } = useDemo();
   const { data: profile } = useMyProfile();
   const country = profile?.countryCode ?? undefined;
   const city = profile?.city ?? undefined;
@@ -35,13 +33,13 @@ export default function LeaderboardPage() {
     ...(tab === "team" ? { teamId } : {}),
   };
   const available =
-    tab === "global" || (!isDemoMode && (tab === "country" ? !!country : tab === "city" ? !!country && !!city : !!teamId));
+    tab === "global" || (tab === "country" ? !!country : tab === "city" ? !!country && !!city : !!teamId);
 
   const { data, isLoading, isError, error, refetch } = useGetLeaderboard(params, {
     query: { enabled: available, queryKey: getGetLeaderboardQueryKey(params) },
   });
 
-  const me = isDemoMode ? demoUser : profile;
+  const me = profile;
   const place =
     tab === "country" ? countryName(country) : tab === "city" ? city : tab === "team" ? profile?.teamName : "Everyone, everywhere";
   const myRank = data?.find((e) => e.userId === profile?.id)?.rank;
@@ -71,9 +69,7 @@ export default function LeaderboardPage() {
       )}
 
       {!available ? (
-        isDemoMode ? (
-          <SignUpPrompt title="See how you rank locally" next="/leaderboard">Create an account to compare with your country, city and team.</SignUpPrompt>
-        ) : tab === "team" ? (
+        tab === "team" ? (
           <EmptyState icon={Users} title="You are not on a team yet" action={<Link href="/teams" className={buttonClass()}>Browse teams</Link>}>
             Join one or start your own to see how you compare.
           </EmptyState>

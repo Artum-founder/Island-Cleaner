@@ -40,13 +40,10 @@ scripts/                # Utility scripts
 ## Features
 
 ### Demo Mode (no account required)
-- Activated via "Try Demo First" on home page
-- State stored in sessionStorage (`cm_demo_active`, `cm_demo_state`)
-- Demo user seeded with Level 2, 250 XP, 2 achievements, pre-placed spots on map
-- DemoBanner shown on all pages with "Register" CTA
-- All demo data is session-only, wiped on tab close
-- ProtectedRoute checks both `isAuthenticated` and `isDemoMode`
-- DemoContext: `enterDemoMode`, `exitDemoMode`, `addDemoXP`, `addDemoReport`, `addDemoCleanup`
+- "Try it first" asks for Mauritius or Bali; the demo banner switches between them
+- Runs the same screens as the real app: `src/demo/backend.ts` answers `/api` calls in the browser from `src/demo/data.ts` (sessionStorage). A new endpoint the demo should support needs a case there
+- Don't add demo-only UI branches to pages
+- Example cafes, people and photos are made up
 
 ### Gamification
 - XP: +25 report, +50/150/300 cleanup (low/medium/high), ×2 first-cleaner bonus

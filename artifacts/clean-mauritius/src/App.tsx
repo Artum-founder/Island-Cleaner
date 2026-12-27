@@ -78,8 +78,10 @@ function OpenRoute({ children }: { children: ReactNode }) {
 }
 
 function Router() {
+  // Remount on a demo location change so maps and forms start in the new place.
+  const { place } = useDemo();
   return (
-    <Switch>
+    <Switch key={place ?? "real"}>
       <Route path="/" component={Home} />
       <Route path="/join/:code">{(params) => <JoinPage code={params.code!} />}</Route>
       <Route path="/welcome"><WelcomeRoute /></Route>

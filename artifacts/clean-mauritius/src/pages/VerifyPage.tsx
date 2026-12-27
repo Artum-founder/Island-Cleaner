@@ -7,7 +7,7 @@ import { Check, CheckCircle, Hourglass, ShieldCheck, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Avatar } from "@/components/Avatar";
-import { EmptyState, ErrorState, PageBody, PageTitle, SignUpPrompt, SkeletonList } from "@/components/States";
+import { EmptyState, ErrorState, PageBody, PageTitle, SkeletonList } from "@/components/States";
 import { useDemo } from "@/contexts/DemoContext";
 import { useMyProfile } from "@/hooks/use-my-profile";
 import { toast } from "@/hooks/use-toast";
@@ -21,7 +21,7 @@ export default function VerifyPage() {
   const { isDemoMode } = useDemo();
   const { data: profile } = useMyProfile();
   const { data, isLoading, isError, error, refetch } = useListPendingCleanups({
-    query: { queryKey: getListPendingCleanupsQueryKey(), refetchInterval: 30_000 },
+    query: { queryKey: getListPendingCleanupsQueryKey(), refetchInterval: isDemoMode ? 4_000 : 30_000 },
   });
   const { mutate, isPending, variables } = useVerifyCleanup({
     mutation: {
@@ -45,9 +45,6 @@ export default function VerifyPage() {
       <PageTitle icon={ShieldCheck} title="Verify">
         Compare the photos. Three confirmations pay out the cleaner's XP; three disputes reopen the spot.
       </PageTitle>
-      {isDemoMode && (
-        <div className="mb-6"><SignUpPrompt title="Voting needs an account" next="/verify">Create one to vote. Each confirmation earns you 10 XP.</SignUpPrompt></div>
-      )}
 
       {isLoading ? <SkeletonList rows={2} height="h-80" /> : isError ? <ErrorState message={error.message} onRetry={() => refetch()} /> : !data?.length ? (
         <EmptyState icon={ShieldCheck} title="All caught up">No cleanups are waiting right now.</EmptyState>
@@ -88,7 +85,7 @@ export default function VerifyPage() {
                       <p className="min-h-12 rounded-2xl bg-muted/70 px-4 flex items-center gap-2 font-bold text-sm">
                         {mine ? <><Hourglass size={17} className="shrink-0" /> Your cleanup, waiting for others</> : <><Check size={17} className="shrink-0" /> You voted on this</>}
                       </p>
-                    ) : !isDemoMode && (
+                    ) : (
                       <div className="grid grid-cols-2 gap-2">
                         <Button variant="outline" className="px-2 gap-1.5 text-destructive" disabled={busy} data-testid={`button-dispute-${c.id}`} onClick={() => vote("dispute")}><X size={18} /> Not clean</Button>
                         <Button className="px-2 gap-1.5" disabled={busy} data-testid={`button-confirm-${c.id}`} onClick={() => vote("confirm")}><Check size={18} /> It's clean</Button>

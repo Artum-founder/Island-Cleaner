@@ -50,6 +50,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const { isDemoMode, exitDemoMode } = useDemo();
   const { data: profile } = useMyProfile();
   const reportActive = useIsActive("/report");
+  const [, setLocation] = useLocation();
 
   return (
     /*
@@ -83,7 +84,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {(isDemoMode || isAuthenticated) && (
           <button
             data-testid="button-sign-out"
-            onClick={isDemoMode ? exitDemoMode : logout}
+            onClick={isDemoMode ? () => { setLocation("/"); exitDemoMode(); } : logout}
             className="flex items-center gap-3.5 px-4 py-3 mt-4 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-2xl font-bold transition-colors"
           >
             <LogOut size={22} /> {isDemoMode ? "Exit Demo" : "Sign Out"}

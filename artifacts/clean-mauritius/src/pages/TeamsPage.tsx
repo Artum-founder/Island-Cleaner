@@ -10,8 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Input, Label, Textarea } from "@/components/ui/Input";
 import { Avatar } from "@/components/Avatar";
 import { Sheet } from "@/components/Sheet";
-import { EmptyState, ErrorState, PageBody, PageTitle, SignUpPrompt, SkeletonList } from "@/components/States";
-import { useDemo } from "@/contexts/DemoContext";
+import { EmptyState, ErrorState, PageBody, PageTitle, SkeletonList } from "@/components/States";
 import { useMyProfile } from "@/hooks/use-my-profile";
 import { toast } from "@/hooks/use-toast";
 
@@ -19,7 +18,6 @@ const fail = (title: string) => (err: Error) => toast({ title, description: err.
 
 export default function TeamsPage() {
   const queryClient = useQueryClient();
-  const { isDemoMode } = useDemo();
   const { data: profile } = useMyProfile();
   const { data: teams, isLoading, isError, error, refetch } = useListTeams();
   const [creating, setCreating] = useState(false);
@@ -55,23 +53,17 @@ export default function TeamsPage() {
     <PageBody>
       <PageTitle icon={Users} title="Teams">Clean with friends, classmates or neighbours and add up your XP.</PageTitle>
 
-      {isDemoMode ? (
-        <div className="mb-6"><SignUpPrompt title="Join a team" next="/teams">Create an account to join one of these teams or start your own.</SignUpPrompt></div>
-      ) : (
-        <>
-          {profile && (
-            <Card className="mb-4 p-4 flex items-center gap-3 bg-gradient-to-r from-secondary/10 to-card border-secondary/20">
-              <Avatar src={profile.profileImageUrl} name={profile.displayName || profile.username} size={48} />
-              <div className="flex-1 min-w-0">
-                <p className="font-black truncate">{profile.displayName || profile.username}</p>
-                <p className="text-sm text-muted-foreground truncate">{profile.teamName ?? "Not on a team yet"}</p>
-              </div>
-              {myTeamId != null && <Button size="sm" variant="outline" data-testid="button-leave-team" onClick={() => setLeaving(true)}>Leave</Button>}
-            </Card>
-          )}
-          <Button className="w-full gap-2 mb-6" onClick={() => setCreating(true)} data-testid="button-create-team"><Plus size={20} /> Start a team</Button>
-        </>
-      )}
+        {profile && (
+          <Card className="mb-4 p-4 flex items-center gap-3 bg-gradient-to-r from-secondary/10 to-card border-secondary/20">
+            <Avatar src={profile.profileImageUrl} name={profile.displayName || profile.username} size={48} />
+            <div className="flex-1 min-w-0">
+              <p className="font-black truncate">{profile.displayName || profile.username}</p>
+              <p className="text-sm text-muted-foreground truncate">{profile.teamName ?? "Not on a team yet"}</p>
+            </div>
+            {myTeamId != null && <Button size="sm" variant="outline" data-testid="button-leave-team" onClick={() => setLeaving(true)}>Leave</Button>}
+          </Card>
+        )}
+        <Button className="w-full gap-2 mb-6" onClick={() => setCreating(true)} data-testid="button-create-team"><Plus size={20} /> Start a team</Button>
 
       {isLoading ? <SkeletonList height="h-32" /> : isError ? <ErrorState message={error.message} onRetry={() => refetch()} /> : !teams?.length ? (
         <EmptyState icon={Users} title="No teams yet">Start the first one and invite people to join.</EmptyState>
@@ -88,7 +80,7 @@ export default function TeamsPage() {
                 </div>
                 {team.id === myTeamId ? (
                   <span className="min-h-11 text-sm font-bold text-green-700 flex items-center gap-1.5 shrink-0"><CheckCircle size={17} /> Your team</span>
-                ) : !isDemoMode && (
+                ) : (
                   <Button size="sm" variant="secondary" className="shrink-0" disabled={join.isPending} data-testid={`button-join-${team.id}`} onClick={() => join.mutate({ teamId: team.id })}>Join</Button>
                 )}
               </div>
