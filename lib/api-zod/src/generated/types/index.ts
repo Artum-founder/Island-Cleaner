@@ -25,7 +25,6 @@ export * from "./expandMapLink200";
 export * from "./expandMapLinkParams";
 export * from "./getLeaderboardParams";
 export * from "./getLeaderboardType";
-export * from "./handleBrowserLoginCallbackParams";
 export * from "./healthStatus";
 export * from "./impactStats";
 export * from "./leaderboardEntry";

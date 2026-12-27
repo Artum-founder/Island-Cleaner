@@ -15,8 +15,8 @@ A gamified mobile-first PWA for tracking and cleaning trash worldwide (born in M
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (ESM bundle)
-- **Auth**: Replit Auth (OpenID Connect with PKCE)
-- **Storage**: Google Cloud Storage (via Replit Object Storage)
+- **Auth**: Supabase (Supabase Auth) emailed codes on `/signin`; the browser gets the code from Supabase, the API turns the result into its own cookie session
+- **Storage**: private Supabase Storage buckets in Supabase (`island-cleaner`, `island-cleaner-dev`), served through `/api/storage`
 - **Frontend**: React + Vite, Tailwind CSS, shadcn/ui, Wouter routing
 - **Map**: react-leaflet + OpenStreetMap (tile.openstreetmap.org, no API key)
 - **Animation**: Framer Motion
@@ -62,7 +62,7 @@ scripts/                # Utility scripts
 
 ### Trash Reporting
 - GPS auto-capture via `navigator.geolocation`
-- Photo upload via presigned GCS URLs
+- Photo upload via signed Supabase Storage URLs
 - Severity: low / medium / high
 - +25 XP immediately on report submission
 
@@ -80,7 +80,7 @@ scripts/                # Utility scripts
 
 ## Organisations & Rewards
 - Organisations (`partners`) apply at /partner and stay `pending` until a platform admin approves them at /admin
-- One superadmin (the project owner's account) = `SUPERADMIN_USER_ID` env var; all checks go through `api-server/src/lib/admin.ts` so a Supabase ecosystem role system can replace it
+- Admins = verified emails in `SUPERADMIN_EMAIL`; all checks go through `api-server/src/lib/admin.ts` so a Supabase ecosystem role system can replace it
 - Referral QR opens /join/:code; referral counts only at first sign-up. Membership needs the org admin's approval
 - Points balance = `xp - users.points_spent`; XP itself never drops when redeeming
 - Anti-farming: 5 rewarded reports per 24h, uploaded photo required and single-use, one pending cleanup per spot
@@ -99,8 +99,8 @@ The user chose API keys (no database password), with no database password.
 - The old Replit database is no longer used by the app.
 
 ### Tables
-- `sessions` — Replit Auth sessions (required)
-- `users` — id (varchar/Replit sub), username, displayName, xp, level, streakDays, teamId, homeLat, homeLng, lastActivityAt
+- `sessions` — login sessions (required)
+- `users` — id (Supabase Auth user id), username, displayName, xp, level, streakDays, teamId, homeLat, homeLng, lastActivityAt
 - `achievements` — Badge definitions (seeded on startup)
 - `user_achievements` — User-earned badges (unique constraint on userId+achievementId)
 - `trash_spots` — GPS + photos + severity + xpReward + status
@@ -129,7 +129,7 @@ GET  /api/teams                           List teams
 POST /api/teams                           Create team
 POST /api/teams/:id/join                  Join team
 POST /api/teams/:id/leave                 Leave team
-POST /api/storage/uploads/request-url     Presigned GCS upload URL
+POST /api/storage/uploads/request-url     Signed photo upload URL
 ```
 
 ## Key Bug Fixes (all resolved)
@@ -158,7 +158,7 @@ useGetMyProfile({ query: { enabled: isAuthenticated && !isLoading && !isDemoMode
 All tests pass (validated via Playwright subagent):
 - Landing page hero, CTAs, sections
 - Demo mode entry → map → profile → leaderboard → report → verify → mobile
-- Real user auth (Replit OIDC mock) → profile loads → leaderboard → team tab → report
+- Real user sign-in is by emailed code, so automated browser tests cannot complete it
 
 ## UX Architecture (Mobile-First)
 

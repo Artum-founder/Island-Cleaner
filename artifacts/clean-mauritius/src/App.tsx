@@ -14,6 +14,7 @@ import TeamsPage from "@/pages/TeamsPage";
 import AboutPage from "@/pages/AboutPage";
 import VerifyPage from "@/pages/VerifyPage";
 import WelcomePage from "@/pages/WelcomePage";
+import SignInPage from "@/pages/SignInPage";
 import JoinPage from "@/pages/JoinPage";
 import RewardsPage from "@/pages/RewardsPage";
 import PartnerPage from "@/pages/PartnerPage";
@@ -84,6 +85,7 @@ function Router() {
     <Switch key={place ?? "real"}>
       <Route path="/" component={Home} />
       <Route path="/join/:code">{(params) => <JoinPage code={params.code!} />}</Route>
+      <Route path="/signin" component={SignInPage} />
       <Route path="/welcome"><WelcomeRoute /></Route>
       <Route path="/about"><OpenRoute><AboutPage /></OpenRoute></Route>
       <Route path="/environment"><OpenRoute><EnvironmentPage /></OpenRoute></Route>

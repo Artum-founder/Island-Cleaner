@@ -1,15 +1,12 @@
-import { ObjectStorageService } from "./objectStorage";
+import { deletePhoto, fetchPhoto } from "./photos";
 import { logger } from "./logger";
-
-const storage = new ObjectStorageService();
 
 /** True only for a file that was really uploaded to our storage. */
 export async function uploadedImageExists(objectPath: string): Promise<boolean> {
-  if (!/^\/objects\/[\w\-/]+(\.\w+)?$/.test(objectPath)) return false;
   try {
-    await storage.getObjectEntityFile(objectPath);
-    return true;
-  } catch {
+    return !!(await fetchPhoto(objectPath, "HEAD"));
+  } catch (err) {
+    logger.warn({ err, objectPath }, "Could not check photo");
     return false;
   }
 }
@@ -19,8 +16,7 @@ export async function deleteUploadedImages(urls: (string | null)[]): Promise<voi
   await Promise.all(urls.map(async (url) => {
     if (!url?.startsWith("/api/storage/objects/")) return;
     try {
-      const file = await storage.getObjectEntityFile(url.slice("/api/storage".length));
-      await file.delete();
+      await deletePhoto(url.slice("/api/storage".length));
     } catch (err) {
       logger.warn({ err, url }, "Could not delete photo");
     }

@@ -578,12 +578,6 @@ export type BeginBrowserLoginParams = {
   returnTo?: string;
 };
 
-export type HandleBrowserLoginCallbackParams = {
-  code?: string;
-  state?: string;
-  iss?: string;
-};
-
 export type ListTrashSpotsParams = {
   minLat?: number;
   maxLat?: number;
