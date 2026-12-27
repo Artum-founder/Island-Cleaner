@@ -30,7 +30,7 @@ export function useGeolocation(autoRequest = false) {
 
     setState((s) => ({ ...s, status: "requesting", error: null }));
 
-    navigator.geolocation.getCurrentPosition(
+    const locate = (precise: boolean) => navigator.geolocation.getCurrentPosition(
       (pos) => {
         setState({
           status: "granted",
@@ -41,16 +41,20 @@ export function useGeolocation(autoRequest = false) {
       },
       (err) => {
         const denied = err.code === err.PERMISSION_DENIED;
+        // A precise fix can time out indoors; a rough one is better than none.
+        if (!denied && precise) {
+          locate(false);
+          return;
+        }
         setState((s) => ({
           ...s,
-          status: "denied",
-          error: denied
-            ? "Location access was denied. You can tap the map to place your pin manually."
-            : "Could not get your location. Tap the map to place your pin manually.",
+          status: denied ? "denied" : "unavailable",
+          error: denied ? "Your phone is blocking location." : "Could not find you. Try again, or paste your location.",
         }));
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60_000 },
+      { enableHighAccuracy: precise, timeout: 12000, maximumAge: 60_000 },
     );
+    locate(true);
   }, []);
 
   useEffect(() => {

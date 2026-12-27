@@ -114,7 +114,7 @@ export default function WelcomePage() {
   return (
     <div
       className="flex flex-col bg-gradient-to-b from-secondary/15 via-background to-background"
-      style={{ height: "100dvh", paddingTop: "env(safe-area-inset-top, 0px)" }}
+      style={{ height: "100%", paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
       <div className="shrink-0 h-16 px-3 flex items-center gap-3 max-w-lg w-full mx-auto">
         {step > 0 ? (

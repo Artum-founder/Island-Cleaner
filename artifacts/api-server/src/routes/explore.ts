@@ -70,6 +70,8 @@ router.get("/geo/expand-link", async (req, res): Promise<void> => {
       res.status(400).json({ error: "Paste a link from Google Maps or Apple Maps" });
       return;
     }
+    // A link with no coordinates in it cannot place a pin; note its shape so it can be supported.
+    if (!/-?\d+\.\d{3,}(,|%2C|!4d)/i.test(url)) req.log.info({ resolved: url }, "Map link without coordinates");
     res.json({ url });
   } catch (err) {
     req.log.warn({ err }, "Map link could not be opened");

@@ -82,7 +82,7 @@ export default function SignInPage() {
   };
 
   return (
-    <div className="h-[100dvh] overflow-y-auto bg-gradient-to-b from-secondary/15 via-background to-background">
+    <div className="h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-secondary/15 via-background to-background">
       <div className="max-w-sm mx-auto px-5 py-10">
         <Link href="/" aria-label="Back to the start" data-testid="link-home" className="inline-block mb-6">
           <img src={`${import.meta.env.BASE_URL}images/logo-mark.webp`} alt="Island Cleaner" className="w-14 h-14 rounded-2xl" />
@@ -95,7 +95,7 @@ export default function SignInPage() {
           {sent ? (
             <div>
               <Label htmlFor="code">Code from the email</Label>
-              <Input id="code" data-testid="input-code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code}
+              <Input id="code" data-testid="input-code" inputMode="numeric" autoComplete="one-time-code" value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))} />
             </div>
           ) : (

@@ -165,6 +165,7 @@ All tests pass (validated via Playwright subagent):
 ## UX Architecture (Mobile-First)
 
 ### Layout
+- The document never scrolls (body is fixed); every screen scrolls inside its own `h-full overflow-y-auto` container
 - Container: `h-[100dvh] overflow-hidden` — no page-level bounce
 - Mobile bottom nav: inline flex child (NOT `position:fixed`) so it never overlaps content
 - Each scrollable page: `h-full overflow-y-auto overscroll-contain` on its outer div

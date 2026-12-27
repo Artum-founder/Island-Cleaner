@@ -43,8 +43,8 @@ export default function Home() {
   const enterLabel = isDemoMode ? "Back to the demo" : unfinished ? "Finish signing up" : "Open the map";
 
   return (
-    <div className="min-h-[100dvh] bg-background overflow-x-hidden">
-      <section className="relative min-h-[100dvh] flex flex-col bg-emerald-950 text-white overflow-hidden">
+    <div className="h-full overflow-y-auto overflow-x-hidden overscroll-contain bg-background">
+      <section className="relative min-h-full flex flex-col bg-emerald-950 text-white overflow-hidden">
         <img src={`${import.meta.env.BASE_URL}images/hero-bg.webp`} alt="" className="absolute inset-0 w-full h-full object-cover object-[45%_50%]" />
         <div className="absolute inset-0 bg-gradient-to-t from-emerald-950 via-emerald-950/45 to-emerald-950/10" />
         <div

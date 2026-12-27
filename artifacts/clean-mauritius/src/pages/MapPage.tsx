@@ -14,66 +14,25 @@ import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/Button";
 import { SpotDetailSheet } from "@/components/SpotDetailSheet";
 import { WORLD_VIEW } from "@/lib/geo";
+import { detectPlatform, LOCATION_STEPS } from "@/lib/location-help";
 import { areaIcon, spotIcon } from "@/lib/map-icons";
 import { PLACES, type Area } from "@/demo/data";
 import { PARTNER_TYPES, safeUrl, siteName } from "@/lib/partners";
-
-// ── Platform detection ─────────────────────────────────────────────────────
-function detectPlatform(): "ios" | "android" | "desktop" {
-  const ua = navigator.userAgent;
-  if (/iPad|iPhone|iPod/.test(ua)) return "ios";
-  if (/Android/.test(ua)) return "android";
-  return "desktop";
-}
 
 // ── Location permission denied bottom sheet ────────────────────────────────
 function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDismiss: () => void }) {
   const platform = detectPlatform();
 
-  // iOS Safari: the most reliable method is the in-browser "aA" menu.
-  // Going to System Settings works but Safari caches the old denial and
-  // requires a hard-close + reopen of the tab. The "aA" menu is immediate.
-  const config: { title: string; note?: string; steps: string[]; cta: string; action: () => void } =
-    platform === "ios"
-      ? {
-          title: "Allow Location on iPhone",
-          note: 'iOS tip: use the "aA" menu — it\'s faster than System Settings.',
-          steps: [
-            'Tap the "aA" (or "AA") icon in the Safari address bar',
-            'Tap "Website Settings"',
-            'Set Location to "Allow"',
-            "Come back here and tap Reload below",
-          ],
-          cta: "Reload Page",
-          action: () => window.location.reload(),
-        }
-      : platform === "android"
-      ? {
-          title: "Allow Location on Android",
-          steps: [
-            "Tap the lock or info icon in the address bar",
-            "Tap Permissions → Location",
-            'Choose "Allow" or "Allow while using the app"',
-            'Tap "Try Again" below',
-          ],
-          cta: "Try Again",
-          action: onRetry,
-        }
-      : {
-          title: "Allow Location in Your Browser",
-          steps: [
-            "Click the lock icon in the address bar",
-            "Open Site Settings or Permissions",
-            'Set Location to "Allow"',
-            'Click "Try Again" below',
-          ],
-          cta: "Try Again",
-          action: onRetry,
-        };
+  const config = {
+    title: platform === "ios" ? "Allow location on iPhone" : platform === "android" ? "Allow location on Android" : "Allow location in your browser",
+    steps: LOCATION_STEPS[platform],
+    cta: "Reload page",
+    action: () => window.location.reload(),
+  };
 
   return (
     <div className="absolute bottom-0 left-0 right-0 z-[500] animate-slide-up">
-      <div className="bg-card border-t border-border rounded-t-2xl shadow-2xl px-5 py-5">
+      <div className="bg-card border-t border-border rounded-t-2xl shadow-2xl px-5 py-5 max-h-[75dvh] overflow-y-auto overscroll-contain">
         {/* Header */}
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2.5">
@@ -89,13 +48,6 @@ function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDi
             <X size={14} />
           </button>
         </div>
-
-        {/* iOS tip callout */}
-        {config.note && (
-          <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2 mb-3 text-xs text-blue-700 font-medium">
-            {config.note}
-          </div>
-        )}
 
         {/* Steps */}
         <ol className="space-y-2 mb-4">
@@ -113,7 +65,7 @@ function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDi
           {config.cta}
         </Button>
 
-        {/* iOS secondary: also offer Try Again in case aA method didn't need reload */}
+        {/* In case the setting was already changed */}
         {platform === "ios" && (
           <button
             onClick={onRetry}

@@ -60,7 +60,7 @@ export function Layout({ children }: { children: ReactNode }) {
      */
     <div
       className="flex flex-col md:flex-row bg-background text-foreground overflow-hidden"
-      style={{ height: "100dvh", paddingTop: "env(safe-area-inset-top, 0px)" }}
+      style={{ height: "100%", paddingTop: "env(safe-area-inset-top, 0px)" }}
     >
       <nav className="hidden md:flex flex-col w-72 flex-shrink-0 bg-card/80 border-r border-border p-5 z-50 overflow-y-auto">
         <div className="flex items-center gap-3 mb-8 pl-2">
@@ -138,7 +138,7 @@ export function Layout({ children }: { children: ReactNode }) {
 export function PublicFrame({ children }: { children: ReactNode }) {
   const { login } = useAuth();
   return (
-    <div className="flex flex-col bg-background text-foreground" style={{ height: "100dvh", paddingTop: "env(safe-area-inset-top, 0px)" }}>
+    <div className="flex flex-col bg-background text-foreground" style={{ height: "100%", paddingTop: "env(safe-area-inset-top, 0px)" }}>
       <header className="shrink-0 h-16 px-4 flex items-center justify-between border-b border-border bg-card">
         <Link href="/" data-testid="link-home" className="flex items-center gap-2.5 min-h-11">
           <img src={`${import.meta.env.BASE_URL}images/logo-mark.webp`} alt="" className="w-9 h-9 rounded-lg" />

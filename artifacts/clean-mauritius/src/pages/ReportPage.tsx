@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/Button";
 import { Input, Textarea, Label } from "@/components/ui/Input";
 import { PhotoField } from "@/components/PhotoField";
 import { LocationPaste } from "@/components/LocationPaste";
+import { detectPlatform, LOCATION_STEPS } from "@/lib/location-help";
 import { PageBody, PageTitle } from "@/components/States";
 import { toast } from "@/hooks/use-toast";
 import { AlertTriangle, FlaskConical, Loader2, LocateFixed, MapPin, Megaphone, Navigation, } from "lucide-react";
@@ -291,6 +292,16 @@ export default function ReportPage() {
                   </>
                 )}
               </div>
+
+              {geo.status === "denied" && (
+                <div className="rounded-2xl bg-amber-50 text-amber-900 p-4 text-sm" data-testid="location-help">
+                  <p className="font-bold">The app cannot ask again. Turn location on like this:</p>
+                  <ol className="list-decimal pl-5 mt-2 space-y-1">
+                    {LOCATION_STEPS[detectPlatform()].map((step) => <li key={step}>{step}</li>)}
+                  </ol>
+                  <p className="mt-2">Or skip this and paste your location below.</p>
+                </div>
+              )}
 
               {roughGps && (
                 <p className="text-sm font-medium text-amber-700">Your phone only knows the rough area. Move the pin or paste a maps link.</p>

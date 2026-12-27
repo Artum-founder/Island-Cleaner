@@ -48,22 +48,29 @@
     @apply border-border;
   }
 
-  /*
-   * DO NOT set overflow:hidden on html/body — it blocks iOS Safari touch-scroll
-   * events inside child containers. Let the app div handle viewport clamping.
-   */
   html {
     height: 100%;
   }
   body {
     height: 100%;
-    /* Prevent outer-page rubber-band bounce while allowing inner scrollers to work */
     overscroll-behavior: none;
     @apply bg-background text-foreground font-sans antialiased overflow-x-hidden
            selection:bg-primary/30 selection:text-primary-foreground;
   }
   #root {
     height: 100%;
+  }
+
+  /*
+   * The page itself never scrolls, like an installed app. Each screen scrolls inside itself.
+   * (Screen only, so printing the poster still works.)
+   */
+  @media screen {
+    body {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
   }
 
   h1, h2, h3, h4, h5, h6 {

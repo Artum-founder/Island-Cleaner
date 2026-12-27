@@ -38,7 +38,7 @@ export default function JoinPage({ code }: { code: string }) {
   const Icon = partner ? PARTNER_TYPES[partner.type].icon : TicketX;
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-background">
+    <div className="h-full overflow-y-auto overscroll-contain flex flex-col bg-background">
       <div className="relative flex-1 min-h-[230px] bg-secondary overflow-hidden">
         <img src={`${import.meta.env.BASE_URL}images/hero-bg.webp`} alt="" className="absolute inset-0 w-full h-full object-cover object-[60%_40%]" />
       </div>

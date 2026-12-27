@@ -6,7 +6,7 @@ import { useDemo } from "@/contexts/DemoContext";
 import { useMyProfile } from "@/hooks/use-my-profile";
 
 const HOW: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Camera, title: "Report trash", text: "Tap Report, take a photo and check the pin. If the pin is wrong, paste a link from your maps app." },
+  { icon: Camera, title: "Report trash", text: "Tap Report, take a photo and check the pin. If the pin is wrong, paste the location from your maps app." },
   { icon: Sparkles, title: "Clean it up", text: "Tap a pin on the map, clean the spot and send an after photo." },
   { icon: ShieldCheck, title: "Confirm each other", text: "When 3 other people confirm a cleanup, the cleaner gets XP." },
   { icon: Gift, title: "Use your points", text: "XP gives you points for discounts and products from partner businesses." },
