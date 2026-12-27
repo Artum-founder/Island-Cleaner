@@ -1,7 +1,7 @@
 import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
 import { desc, eq, inArray, sql } from "drizzle-orm";
 import {
-  db, usersTable, partnersTable, trashSpotsTable, trashSpotVotesTable, cleanupReportsTable, cleanupVotesTable,
+  db, usersTable, partnersTable, trashSpotsTable, cleanupReportsTable,
 } from "@workspace/db";
 import { AdminDeleteReportParams } from "@workspace/api-zod";
 import { isAdmin } from "../lib/admin";
@@ -71,31 +71,46 @@ router.delete("/admin/reports/:spotId", superadminOnly, async (req, res): Promis
   }
   const { spotId } = params.data;
 
-  const removed = await db.transaction(async (tx) => {
-    const [spot] = await tx.delete(trashSpotsTable).where(eq(trashSpotsTable.id, spotId)).returning();
-    if (!spot) return null;
-    const cleanups = await tx.delete(cleanupReportsTable).where(eq(cleanupReportsTable.spotId, spotId)).returning();
-    if (cleanups.length) {
-      await tx.delete(cleanupVotesTable).where(inArray(cleanupVotesTable.cleanupId, cleanups.map((c) => c.id)));
-    }
-    await tx.delete(trashSpotVotesTable).where(eq(trashSpotVotesTable.spotId, spotId));
-    await tx.update(usersTable)
-      .set({ totalReports: sql`GREATEST(${usersTable.totalReports} - 1, 0)` })
-      .where(eq(usersTable.id, spot.reportedBy));
-    for (const c of cleanups.filter((c) => c.verified === "true")) {
-      await tx.update(usersTable)
-        .set({ totalCleanups: sql`GREATEST(${usersTable.totalCleanups} - 1, 0)` })
-        .where(eq(usersTable.id, c.userId));
-    }
-    return { spot, cleanups };
-  });
+  // One statement, so a report is removed completely or not at all. A user who both
+  // reported and cleaned the spot gets a single combined counter update.
+  const result = await db.execute(sql`
+    WITH spot AS (
+      DELETE FROM trash_spots WHERE id = ${spotId} RETURNING reported_by, report_xp
+    ), cleanups AS (
+      DELETE FROM cleanup_reports WHERE spot_id = ${spotId} AND EXISTS (SELECT 1 FROM spot)
+      RETURNING id, user_id, verified, xp_awarded
+    ), deleted_cleanup_votes AS (
+      DELETE FROM cleanup_votes WHERE cleanup_id IN (SELECT id FROM cleanups)
+    ), deleted_spot_votes AS (
+      DELETE FROM trash_spot_votes WHERE spot_id = ${spotId}
+    ), counters AS (
+      UPDATE users u SET
+        total_reports = GREATEST(u.total_reports - d.reports, 0),
+        total_cleanups = GREATEST(u.total_cleanups - d.cleaned, 0),
+        updated_at = now()
+      FROM (
+        SELECT id, SUM(reports)::int AS reports, SUM(cleaned)::int AS cleaned FROM (
+          SELECT reported_by AS id, 1 AS reports, 0 AS cleaned FROM spot
+          UNION ALL
+          SELECT user_id, 0, 1 FROM cleanups WHERE verified = 'true'
+        ) changes GROUP BY id
+      ) d
+      WHERE u.id = d.id
+    )
+    SELECT reported_by AS "reportedBy", report_xp AS "reportXp",
+      COALESCE((SELECT json_agg(json_build_object('userId', user_id, 'xpAwarded', xp_awarded)) FROM cleanups), '[]'::json) AS cleanups
+    FROM spot
+  `);
+  const removed = result.rows[0] as
+    | { reportedBy: string; reportXp: number; cleanups: { userId: string; xpAwarded: number }[] }
+    | undefined;
   if (!removed) {
     res.status(404).json({ error: "Report not found" });
     return;
   }
 
   // Take back the points this report and its cleanup paid out.
-  if (removed.spot.reportXp) await awardXP(removed.spot.reportedBy, -removed.spot.reportXp, "report removed by admin");
+  if (removed.reportXp) await awardXP(removed.reportedBy, -removed.reportXp, "report removed by admin");
   for (const c of removed.cleanups) {
     if (c.xpAwarded) await awardXP(c.userId, -c.xpAwarded, "cleanup removed by admin");
   }

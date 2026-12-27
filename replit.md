@@ -11,14 +11,14 @@ A gamified mobile-first PWA for tracking and cleaning trash worldwide (born in M
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
 - **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
+- **Database**: Shared "Supabase" Supabase project (service role key over HTTPS) + Drizzle query builder
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (ESM bundle)
 - **Auth**: Replit Auth (OpenID Connect with PKCE)
 - **Storage**: Google Cloud Storage (via Replit Object Storage)
 - **Frontend**: React + Vite, Tailwind CSS, shadcn/ui, Wouter routing
-- **Map**: react-leaflet + OpenStreetMap (CartoDB tiles, no API key)
+- **Map**: react-leaflet + OpenStreetMap (tile.openstreetmap.org, no API key)
 - **Animation**: Framer Motion
 
 ## Structure
@@ -91,6 +91,13 @@ scripts/                # Utility scripts
 - `lib/api-spec/openapi.yaml` is the only source for generated clients; never hand-edit generated files
 
 ## Database Schema
+
+The user chose API keys (no database password), with no database password.
+- Schemas: `island_cleaner` (published) and `island_cleaner_dev` (preview). Never touch other schemas.
+- `lib/db/src/index.ts` sends each Drizzle query to `public.island_cleaner[_dev]_sql`, callable only by the service role and limited to its own schema.
+- No `db.transaction()`: all-or-nothing writes must be one SQL statement.
+- Setup lives in `lib/db/supabase-setup.sql`, run by the user in the Supabase SQL Editor. Schema changes need both the Drizzle schema and new SQL for both schemas; `drizzle-kit push` does not reach Supabase.
+- The old Replit database is no longer used by the app.
 
 ### Tables
 - `sessions` — Replit Auth sessions (required)

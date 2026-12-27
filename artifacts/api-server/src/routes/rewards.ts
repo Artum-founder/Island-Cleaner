@@ -101,22 +101,18 @@ router.post("/rewards/:rewardId/redeem", async (req, res): Promise<void> => {
     return;
   }
   const userId = req.user.id;
-  const id = await db.transaction(async (tx) => {
-    // Single conditional update so points can never be spent twice.
-    const [paid] = await tx.update(usersTable)
-      .set({ pointsSpent: sql`${usersTable.pointsSpent} + ${row.r.pointsCost}` })
-      .where(and(eq(usersTable.id, userId), sql`${usersTable.xp} - ${usersTable.pointsSpent} >= ${row.r.pointsCost}`))
-      .returning({ id: usersTable.id });
-    if (!paid) return null;
-    const [created] = await tx.insert(redemptionsTable).values({
-      rewardId: row.r.id,
-      partnerId: row.p.id,
-      userId,
-      code: makeCode(6, randomInt),
-      pointsCost: row.r.pointsCost,
-    }).returning({ id: redemptionsTable.id });
-    return created.id;
-  });
+  // One statement: points are only taken if the code is issued, and never spent twice.
+  const paid = await db.execute(sql`
+    WITH paid AS (
+      UPDATE users SET points_spent = points_spent + ${row.r.pointsCost}, updated_at = now()
+      WHERE id = ${userId} AND xp - points_spent >= ${row.r.pointsCost}
+      RETURNING id
+    )
+    INSERT INTO redemptions (reward_id, partner_id, user_id, code, points_cost)
+    SELECT ${row.r.id}::int, ${row.p.id}::int, id, ${makeCode(6, randomInt)}::text, ${row.r.pointsCost}::int FROM paid
+    RETURNING id
+  `);
+  const id = paid.rows[0]?.id as number | undefined;
   if (!id) {
     res.status(400).json({ error: "You don't have enough points yet" });
     return;

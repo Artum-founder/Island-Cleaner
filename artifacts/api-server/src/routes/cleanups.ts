@@ -86,24 +86,22 @@ router.post("/cleanups", async (req, res): Promise<void> => {
     return;
   }
 
-  const cleanup = await db.transaction(async (tx) => {
-    // Claim the spot; only one cleanup can await verification at a time.
-    const [claimed] = await tx.update(trashSpotsTable)
-      .set({ status: "in_progress" })
-      .where(and(eq(trashSpotsTable.id, spotId), eq(trashSpotsTable.status, "active")))
-      .returning();
-    if (!claimed) return null;
-    const [row] = await tx.insert(cleanupReportsTable).values({
-      spotId,
-      userId: req.user!.id,
-      imageAfterUrl,
-      verificationCount: 0,
-      verified: "false",
-      isFirstCleaner: true,
-      xpAwarded: 0,
-    }).returning();
-    return row;
-  });
+  // Claim the spot and file the report in one statement; only one cleanup can await
+  // verification at a time.
+  const claim = await db.execute(sql`
+    WITH claimed AS (
+      UPDATE trash_spots SET status = 'in_progress', updated_at = now()
+      WHERE id = ${spotId} AND status = 'active'
+      RETURNING id
+    )
+    INSERT INTO cleanup_reports (spot_id, user_id, image_after_url, verification_count, verified, is_first_cleaner, xp_awarded)
+    SELECT id, ${req.user.id}::text, ${imageAfterUrl}::text, 0, 'false', true, 0 FROM claimed
+    RETURNING id
+  `);
+  const claimedId = claim.rows[0]?.id as number | undefined;
+  const [cleanup] = claimedId
+    ? await db.select().from(cleanupReportsTable).where(eq(cleanupReportsTable.id, claimedId))
+    : [];
   if (!cleanup) {
     res.status(400).json({ error: "This spot is already cleaned or awaiting verification" });
     return;
