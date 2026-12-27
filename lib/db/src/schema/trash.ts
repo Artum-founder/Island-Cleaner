@@ -14,6 +14,7 @@ export const trashSpotsTable = pgTable("trash_spots", {
   confirmCount: integer("confirm_count").notNull().default(0),
   xpReward: integer("xp_reward").notNull().default(150),
   reportedBy: text("reported_by").notNull(),
+  reportXp: integer("report_xp").notNull().default(25),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

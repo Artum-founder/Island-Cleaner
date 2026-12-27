@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 
-const STORAGE_KEY = "cm_demo_state";
+const STORAGE_KEY = "cm_demo_state_v2";
 
 export interface DemoAchievement {
   id: number;
@@ -90,7 +90,7 @@ const INITIAL_DEMO_STATE: DemoUser = {
       key: "first_report",
       name: "First Responder",
       description: "Report your first trash spot",
-      iconEmoji: "📸",
+      iconEmoji: "",
       earnedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
     },
     {
@@ -98,20 +98,20 @@ const INITIAL_DEMO_STATE: DemoUser = {
       key: "first_cleanup",
       name: "Clean Start",
       description: "Complete your first cleanup",
-      iconEmoji: "🧹",
+      iconEmoji: "",
       earnedAt: new Date(Date.now() - 86400000).toISOString(),
     },
   ],
   spots: [
     {
       id: "demo-spot-1",
-      latitude: -20.155,
-      longitude: 57.492,
+      latitude: -8.6905,
+      longitude: 115.1687,
       severity: "medium",
       status: "active",
       imageBeforeUrl: null,
-      title: "Demo: Plastic near beach path",
-      description: "Scattered plastic bottles along the footpath near the lagoon.",
+      title: "Plastic near the beach path",
+      description: "Example: plastic bottles scattered along a footpath in Seminyak, Bali.",
       xpReward: 150,
       confirmCount: 2,
       reportedBy: "demo_explorer",
@@ -120,13 +120,13 @@ const INITIAL_DEMO_STATE: DemoUser = {
     },
     {
       id: "demo-spot-2",
-      latitude: -20.245,
-      longitude: 57.484,
+      latitude: -8.8094,
+      longitude: 115.1667,
       severity: "low",
       status: "cleaned",
       imageBeforeUrl: null,
-      title: "Demo: Litter on roadside",
-      description: "Food wrappers on the grass verge — already cleaned by volunteers!",
+      title: "Litter on the roadside",
+      description: "Example: food wrappers on a grass verge in Jimbaran, Bali. Already cleaned.",
       xpReward: 50,
       confirmCount: 3,
       reportedBy: "demo_explorer",
@@ -134,14 +134,14 @@ const INITIAL_DEMO_STATE: DemoUser = {
       isDemo: true,
     },
     {
-      id: "demo-spot-pereybere",
+      id: "demo-spot-3",
       latitude: -19.9939,
       longitude: 57.5913,
       severity: "high",
       status: "active",
       imageBeforeUrl: null,
-      title: "Pereybere Beach — Plastic Waste",
-      description: "Large pile of single-use plastics washed up near the public beach access. Urgent cleanup needed.",
+      title: "Plastic washed up on the beach",
+      description: "Example: single-use plastic near the public beach access in Pereybere, Mauritius.",
       xpReward: 300,
       confirmCount: 5,
       reportedBy: "demo_explorer",
@@ -149,14 +149,14 @@ const INITIAL_DEMO_STATE: DemoUser = {
       isDemo: true,
     },
     {
-      id: "demo-spot-grandbay",
-      latitude: -20.0131,
-      longitude: 57.5844,
+      id: "demo-spot-4",
+      latitude: 35.3387,
+      longitude: 25.1442,
       severity: "medium",
       status: "active",
       imageBeforeUrl: null,
-      title: "Grand Baie Waterfront — Floating Litter",
-      description: "Plastic bags and bottles drifting near the Grand Baie waterfront and boat hire area.",
+      title: "Floating litter in the harbour",
+      description: "Example: bags and bottles by the waterfront in Heraklion, Crete.",
       xpReward: 150,
       confirmCount: 3,
       reportedBy: "demo_explorer",
@@ -164,14 +164,14 @@ const INITIAL_DEMO_STATE: DemoUser = {
       isDemo: true,
     },
     {
-      id: "demo-spot-flic",
-      latitude: -20.2667,
-      longitude: 57.3667,
+      id: "demo-spot-5",
+      latitude: 28.0997,
+      longitude: -15.4134,
       severity: "medium",
       status: "active",
       imageBeforeUrl: null,
-      title: "Flic en Flac — Beachfront Debris",
-      description: "Drink cans and plastic packaging scattered along the beach path near the main public beach area.",
+      title: "Debris along the promenade",
+      description: "Example: cans and packaging by the beach in Las Palmas, Gran Canaria.",
       xpReward: 150,
       confirmCount: 4,
       reportedBy: "demo_explorer",
@@ -179,14 +179,14 @@ const INITIAL_DEMO_STATE: DemoUser = {
       isDemo: true,
     },
     {
-      id: "demo-spot-lemorne",
-      latitude: -20.4523,
-      longitude: 57.3289,
+      id: "demo-spot-6",
+      latitude: 13.0733,
+      longitude: -59.6003,
       severity: "low",
       status: "active",
       imageBeforeUrl: null,
-      title: "Le Morne Trail — Tourist Litter",
-      description: "Snack wrappers and water bottles left at the ridge junction on the Le Morne Brabant hiking trail.",
+      title: "Wrappers on the coastal path",
+      description: "Example: snack wrappers and bottles on a walking trail in Barbados.",
       xpReward: 50,
       confirmCount: 2,
       reportedBy: "demo_explorer",
@@ -213,12 +213,12 @@ const INITIAL_DEMO_STATE: DemoUser = {
 };
 
 const DEMO_ACHIEVEMENTS_LIBRARY = [
-  { id: 1, key: "first_report", name: "First Responder", description: "Report your first trash spot", iconEmoji: "📸" },
-  { id: 2, key: "first_cleanup", name: "Clean Start", description: "Complete your first cleanup", iconEmoji: "🧹" },
-  { id: 3, key: "five_cleanups", name: "Keep It Clean", description: "Complete 5 cleanups", iconEmoji: "♻️" },
-  { id: 4, key: "ten_reports", name: "Spotter Elite", description: "Report 10 trash spots", iconEmoji: "👀" },
-  { id: 5, key: "twenty_cleanups", name: "City Guardian", description: "Complete 20 cleanups", iconEmoji: "🛡️" },
-  { id: 6, key: "level_5", name: "Rising Guardian", description: "Reach level 5", iconEmoji: "⭐" },
+  { id: 1, key: "first_report", name: "First Responder", description: "Report your first trash spot", iconEmoji: "" },
+  { id: 2, key: "first_cleanup", name: "Clean Start", description: "Complete your first cleanup", iconEmoji: "" },
+  { id: 3, key: "five_cleanups", name: "Keep It Clean", description: "Complete 5 cleanups", iconEmoji: "" },
+  { id: 4, key: "ten_reports", name: "Spotter Elite", description: "Report 10 trash spots", iconEmoji: "" },
+  { id: 5, key: "twenty_cleanups", name: "City Guardian", description: "Complete 20 cleanups", iconEmoji: "" },
+  { id: 6, key: "level_5", name: "Rising Guardian", description: "Reach level 5", iconEmoji: "" },
 ];
 
 const DemoContext = createContext<DemoContextValue | null>(null);
@@ -231,6 +231,14 @@ function loadDemoState(): DemoUser | null {
   } catch {
     return null;
   }
+}
+
+/** Clears the stored demo without re-rendering, right before leaving for the login page. */
+export function clearStoredDemo(): void {
+  try {
+    sessionStorage.removeItem("cm_demo_active");
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {}
 }
 
 function saveDemoState(state: DemoUser): void {

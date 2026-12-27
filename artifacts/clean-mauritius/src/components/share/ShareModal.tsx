@@ -3,11 +3,12 @@ import { toPng } from "html-to-image";
 import { Download, Share2, Copy, X, Loader2, CheckCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 
-const CAPTION = "Cleaned a spot today. Small step, but it adds up. 🌿\n#CleanMauritius #LeaveItBetter #PickItUp";
+const DEFAULT_CAPTION = "Cleaned a spot today. Small step, but it adds up.\n#IslandCleaner #LeaveItBetter #PickItUp";
 
 interface Props {
   title: string;
   filename?: string;
+  caption?: string;
   onClose: () => void;
   children: React.ReactNode;
 }
@@ -39,7 +40,7 @@ async function inlineImages(el: HTMLElement): Promise<void> {
   );
 }
 
-export function ShareModal({ title, filename = "clean-mauritius", onClose, children }: Props) {
+export function ShareModal({ title, filename = "island-cleaner", caption = DEFAULT_CAPTION, onClose, children }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [blob, setBlob] = useState<Blob | null>(null);
@@ -93,14 +94,18 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
     if (!blob) return;
     const file = new File([blob], `${filename}.png`, { type: "image/png" });
     if (navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: "Clean Mauritius", text: CAPTION });
+      try {
+        await navigator.share({ files: [file], title: "Island Cleaner", text: caption });
+      } catch {
+        // The person closed the share sheet
+      }
     } else {
       handleDownload();
     }
   };
 
   const handleCopyCaption = async () => {
-    await navigator.clipboard.writeText(CAPTION);
+    await navigator.clipboard.writeText(caption);
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
@@ -112,21 +117,22 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
 
       {/* Sheet */}
       <div
-        className="fixed bottom-0 left-0 right-0 z-[910] bg-card rounded-t-2xl shadow-2xl animate-slide-up overflow-hidden"
-        style={{ maxHeight: "92vh" }}
+        className="fixed bottom-0 left-0 right-0 z-[910] bg-card rounded-t-2xl shadow-2xl animate-slide-up overflow-hidden flex flex-col md:max-w-lg md:mx-auto"
+        style={{ maxHeight: "92dvh" }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border shrink-0">
           <h3 className="font-bold text-lg">{title}</h3>
           <button
+            aria-label="Close"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground"
+            className="w-11 h-11 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground"
           >
             <X size={16} />
           </button>
         </div>
 
-        <div className="overflow-y-auto">
+        <div className="overflow-y-auto min-h-0">
           {/* Card preview */}
           <div className="px-5 pt-5 flex justify-center">
             {generating ? (
@@ -152,7 +158,7 @@ export function ShareModal({ title, filename = "clean-mauritius", onClose, child
           {/* Caption preview */}
           <div className="mx-5 mt-4 bg-muted/50 rounded-xl px-4 py-3">
             <p className="text-xs text-muted-foreground font-semibold mb-1 uppercase tracking-wide">Caption</p>
-            <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">{CAPTION}</p>
+            <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">{caption}</p>
           </div>
 
           {/* Action buttons */}

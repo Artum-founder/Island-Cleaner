@@ -1,5 +1,5 @@
-import React from "react";
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { useEffect, type ReactNode } from "react";
+import { Switch, Route, Redirect, Router as WouterRouter, useLocation } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -13,12 +13,20 @@ import LeaderboardPage from "@/pages/LeaderboardPage";
 import TeamsPage from "@/pages/TeamsPage";
 import AboutPage from "@/pages/AboutPage";
 import VerifyPage from "@/pages/VerifyPage";
+import WelcomePage from "@/pages/WelcomePage";
+import JoinPage from "@/pages/JoinPage";
+import RewardsPage from "@/pages/RewardsPage";
+import PartnerPage from "@/pages/PartnerPage";
+import AdminPage from "@/pages/AdminPage";
+import EnvironmentPage from "@/pages/EnvironmentPage";
 import NotFound from "@/pages/not-found";
 
-import { Layout } from "@/components/Layout";
-import { useAuth } from "@workspace/replit-auth-web";
+import { Layout, PublicFrame } from "@/components/Layout";
+import { Splash } from "@/components/Splash";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { DemoProvider, useDemo } from "@/contexts/DemoContext";
-import { Loader2 } from "lucide-react";
+import { useMyProfile } from "@/hooks/use-my-profile";
+import { setNextPath } from "@/lib/storage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -29,50 +37,56 @@ const queryClient = new QueryClient({
   },
 });
 
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
+/** Remembers where the person was heading, then sends them on. */
+function Detour({ to }: { to: string }) {
+  const [location, setLocation] = useLocation();
+  useEffect(() => {
+    if (location !== "/map" && location !== to) setNextPath(location);
+    setLocation(to, { replace: true });
+  }, [location, to, setLocation]);
+  return <Splash />;
+}
+
+function ProtectedRoute({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
   const { isDemoMode } = useDemo();
+  const { data: profile, isLoading: profileLoading } = useMyProfile();
 
-  if (isLoading && !isDemoMode) {
-    return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-background">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-      </div>
-    );
+  if (!isDemoMode) {
+    if (isLoading || profileLoading) return <Splash />;
+    if (!isAuthenticated) return <Detour to="/" />;
+    if (profile?.onboarded === false) return <Detour to="/welcome" />;
   }
-
-  if (!isAuthenticated && !isDemoMode) {
-    window.location.href = import.meta.env.BASE_URL;
-    return null;
-  }
-
   return <Layout>{children}</Layout>;
 }
 
-function AboutLayout() {
-  const { isAuthenticated } = useAuth();
+function WelcomeRoute() {
+  const { isAuthenticated, isLoading } = useAuth();
   const { isDemoMode } = useDemo();
-  if (isAuthenticated || isDemoMode) {
-    return (
-      <Layout>
-        <AboutPage />
-      </Layout>
-    );
-  }
-  return <AboutPage />;
+  if (isDemoMode) return <Redirect to="/map" replace />;
+  if (isLoading) return <Splash />;
+  if (!isAuthenticated) return <Redirect to="/" replace />;
+  return <WelcomePage />;
+}
+
+function OpenRoute({ children }: { children: ReactNode }) {
+  const { isAuthenticated, isLoading } = useAuth();
+  const { isDemoMode } = useDemo();
+  if (isDemoMode || isAuthenticated) return <Layout>{children}</Layout>;
+  if (isLoading) return <Splash />;
+  return <PublicFrame>{children}</PublicFrame>;
 }
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/about" component={AboutLayout} />
-      <Route path="/map">
-        <ProtectedRoute><MapPage /></ProtectedRoute>
-      </Route>
-      <Route path="/report">
-        <ProtectedRoute><ReportPage /></ProtectedRoute>
-      </Route>
+      <Route path="/join/:code">{(params) => <JoinPage code={params.code!} />}</Route>
+      <Route path="/welcome"><WelcomeRoute /></Route>
+      <Route path="/about"><OpenRoute><AboutPage /></OpenRoute></Route>
+      <Route path="/environment"><OpenRoute><EnvironmentPage /></OpenRoute></Route>
+      <Route path="/map"><ProtectedRoute><MapPage /></ProtectedRoute></Route>
+      <Route path="/report"><ProtectedRoute><ReportPage /></ProtectedRoute></Route>
       <Route path="/cleanup/:spotId">
         {(params) => (
           <ProtectedRoute>
@@ -80,18 +94,13 @@ function Router() {
           </ProtectedRoute>
         )}
       </Route>
-      <Route path="/profile">
-        <ProtectedRoute><ProfilePage /></ProtectedRoute>
-      </Route>
-      <Route path="/leaderboard">
-        <ProtectedRoute><LeaderboardPage /></ProtectedRoute>
-      </Route>
-      <Route path="/teams">
-        <ProtectedRoute><TeamsPage /></ProtectedRoute>
-      </Route>
-      <Route path="/verify">
-        <ProtectedRoute><VerifyPage /></ProtectedRoute>
-      </Route>
+      <Route path="/profile"><ProtectedRoute><ProfilePage /></ProtectedRoute></Route>
+      <Route path="/leaderboard"><ProtectedRoute><LeaderboardPage /></ProtectedRoute></Route>
+      <Route path="/teams"><ProtectedRoute><TeamsPage /></ProtectedRoute></Route>
+      <Route path="/verify"><ProtectedRoute><VerifyPage /></ProtectedRoute></Route>
+      <Route path="/rewards"><ProtectedRoute><RewardsPage /></ProtectedRoute></Route>
+      <Route path="/partner"><ProtectedRoute><PartnerPage /></ProtectedRoute></Route>
+      <Route path="/admin"><ProtectedRoute><AdminPage /></ProtectedRoute></Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -102,10 +111,12 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <DemoProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
+          <AuthProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </AuthProvider>
         </DemoProvider>
       </TooltipProvider>
     </QueryClientProvider>

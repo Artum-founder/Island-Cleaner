@@ -1,181 +1,113 @@
-import React, { useState } from "react";
-import { useListTeams, useCreateTeam, useJoinTeam, useGetMyProfile, getListTeamsQueryKey, getGetMyProfileQueryKey } from "@workspace/api-client-react";
+import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "@workspace/replit-auth-web";
-import { useDemo } from "@/contexts/DemoContext";
+import {
+  getGetLeaderboardQueryKey, getGetMyProfileQueryKey, getListTeamsQueryKey,
+  useCreateTeam, useJoinTeam, useLeaveTeam, useListTeams,
+} from "@workspace/api-client-react";
+import { CheckCircle, Plus, Users } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Input, Textarea, Label } from "@/components/ui/Input";
+import { Input, Label, Textarea } from "@/components/ui/Input";
+import { Avatar } from "@/components/Avatar";
+import { Sheet } from "@/components/Sheet";
+import { EmptyState, ErrorState, PageBody, PageTitle, SignUpPrompt, SkeletonList } from "@/components/States";
+import { useDemo } from "@/contexts/DemoContext";
+import { useMyProfile } from "@/hooks/use-my-profile";
 import { toast } from "@/hooks/use-toast";
-import { Loader2, Users, Plus } from "lucide-react";
-import { getImageUrl } from "@/lib/utils";
 
-function Avatar({ src, name, size = 40 }: { src?: string | null; name?: string | null; size?: number }) {
-  const [broken, setBroken] = useState(false);
-  const initials = (name ?? "?").slice(0, 2).toUpperCase();
-  if (broken || !src) {
-    return (
-      <div
-        style={{ width: size, height: size, fontSize: size * 0.38 }}
-        className="rounded-full bg-gradient-to-br from-primary to-green-400 flex items-center justify-center text-white font-black shrink-0 border-2 border-white shadow-sm"
-      >
-        {initials}
-      </div>
-    );
-  }
-  return (
-    <img
-      src={getImageUrl(src)}
-      alt={name ?? "Avatar"}
-      onError={() => setBroken(true)}
-      style={{ width: size, height: size }}
-      className="rounded-full object-cover border-2 border-white shadow-sm shrink-0"
-    />
-  );
-}
+const fail = (title: string) => (err: Error) => toast({ title, description: err.message, variant: "destructive" });
 
 export default function TeamsPage() {
   const queryClient = useQueryClient();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { isDemoMode, demoUser } = useDemo();
-  const { data: profile } = useGetMyProfile({
-    query: { enabled: isAuthenticated && !authLoading && !isDemoMode }
-  } as any);
-  const { data: teams, isLoading } = useListTeams();
-  const [showCreate, setShowCreate] = useState(false);
+  const { isDemoMode } = useDemo();
+  const { data: profile } = useMyProfile();
+  const { data: teams, isLoading, isError, error, refetch } = useListTeams();
+  const [creating, setCreating] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
-  const { mutate: join, isPending: isJoining } = useJoinTeam({
-    mutation: {
-      onSuccess: () => {
-        toast({ title: "Welcome to the team!", className: "bg-primary text-primary-foreground border-none" });
-        queryClient.invalidateQueries({ queryKey: getListTeamsQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetMyProfileQueryKey() });
-      }
+  const refresh = () => {
+    for (const queryKey of [getListTeamsQueryKey(), getGetMyProfileQueryKey(), getGetLeaderboardQueryKey()]) {
+      queryClient.invalidateQueries({ queryKey });
     }
+  };
+  const join = useJoinTeam({
+    mutation: { onSuccess: () => { toast({ title: "Welcome to the team!" }); refresh(); }, onError: fail("Could not join") },
   });
-
-  const { mutate: create, isPending: isCreating } = useCreateTeam({
+  const leave = useLeaveTeam({
+    mutation: { onSuccess: () => { toast({ title: "You left the team" }); setLeaving(false); refresh(); }, onError: fail("Could not leave") },
+  });
+  const create = useCreateTeam({
     mutation: {
-      onSuccess: () => {
-        toast({ title: "Team Created!", description: "Invite others to join." });
-        queryClient.invalidateQueries({ queryKey: getListTeamsQueryKey() });
-        queryClient.invalidateQueries({ queryKey: getGetMyProfileQueryKey() });
-        setShowCreate(false);
-        setName("");
-        setDescription("");
-      }
-    }
+      onSuccess: () => { toast({ title: "Team created", description: "Tell your friends to join it here." }); setCreating(false); setName(""); setDescription(""); refresh(); },
+      onError: fail("Team not created"),
+    },
   });
-
-  const handleCreate = (e: React.FormEvent) => {
+  const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name) return;
-    create({ data: { name, description } });
+    if (name.trim()) create.mutate({ data: { name: name.trim(), description: description.trim() || undefined } });
   };
 
+  const myTeamId = profile?.teamId;
+
   return (
-    <div className="h-full overflow-y-auto overscroll-contain">
-    <div className="max-w-4xl mx-auto p-4 md:p-8 w-full pb-8">
-      <div className="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-display font-black text-foreground flex items-center">
-            <Users className="text-secondary mr-3 w-8 h-8" /> Schools & Teams
-          </h1>
-          <p className="text-muted-foreground mt-2 font-medium">Join forces to multiply your impact.</p>
-        </div>
-        
-        {!showCreate && (
-          <Button onClick={() => setShowCreate(true)} className="md:w-auto w-full group">
-            <Plus className="w-5 h-5 mr-2 group-hover:rotate-90 transition-transform" /> Create Team
-          </Button>
-        )}
-      </div>
+    <PageBody>
+      <PageTitle icon={Users} title="Teams">Clean with friends, classmates or neighbours and add up your XP.</PageTitle>
 
-      {/* Your profile strip */}
-      {(profile || isDemoMode) && (
-        <Card className="mb-6 p-4 bg-gradient-to-r from-secondary/5 to-transparent border-secondary/20">
-          <div className="flex items-center gap-4">
-            <Avatar
-              src={isDemoMode ? null : (profile as any)?.profileImageUrl}
-              name={isDemoMode ? demoUser.displayName : ((profile as any)?.displayName || (profile as any)?.username)}
-              size={48}
-            />
-            <div className="flex-1 min-w-0">
-              <p className="font-black text-foreground truncate">
-                {isDemoMode ? demoUser.displayName : ((profile as any)?.displayName || (profile as any)?.username || "Eco Warrior")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {(isDemoMode ? null : (profile as any)?.teamName)
-                  ? `Team: ${(profile as any).teamName}`
-                  : "Not on a team yet"}
-              </p>
-            </div>
-            <div className="text-right shrink-0">
-              <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Your XP</p>
-              <p className="font-black text-secondary text-lg">
-                {isDemoMode ? demoUser.xp.toLocaleString() : ((profile as any)?.xp ?? 0).toLocaleString()}
-              </p>
-            </div>
-          </div>
-        </Card>
-      )}
-
-      {showCreate && (
-        <Card className="mb-8 border-primary/30">
-          <form onSubmit={handleCreate} className="space-y-4">
-            <h2 className="text-xl font-bold mb-4">Start a New Team</h2>
-            <div>
-              <Label>Team Name</Label>
-              <Input value={name} onChange={e => setName(e.target.value)} placeholder="e.g. North Coast Surfers" required />
-            </div>
-            <div>
-              <Label>Description</Label>
-              <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="What's your focus area?" rows={2} />
-            </div>
-            <div className="flex space-x-3 pt-2">
-              <Button type="submit" isLoading={isCreating}>Create Team</Button>
-              <Button type="button" variant="ghost" onClick={() => setShowCreate(false)}>Cancel</Button>
-            </div>
-          </form>
-        </Card>
-      )}
-
-      {isLoading ? (
-        <div className="p-12 flex justify-center"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>
+      {isDemoMode ? (
+        <div className="mb-6"><SignUpPrompt title="Join a team" next="/teams">Create an account to join one of these teams or start your own.</SignUpPrompt></div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {teams?.map(team => (
-            <Card key={team.id} className="flex flex-col p-6 hover:border-primary/30 transition-colors">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h3 className="font-display font-bold text-xl leading-tight">{team.name}</h3>
-                  <p className="text-sm text-muted-foreground mt-1">{team.memberCount} members</p>
-                </div>
-                <div className="bg-muted px-3 py-1 rounded-lg text-sm font-bold text-primary">
-                  {team.totalXp.toLocaleString()} XP
-                </div>
+        <>
+          {profile && (
+            <Card className="mb-4 p-4 flex items-center gap-3 bg-gradient-to-r from-secondary/10 to-card border-secondary/20">
+              <Avatar src={profile.profileImageUrl} name={profile.displayName || profile.username} size={48} />
+              <div className="flex-1 min-w-0">
+                <p className="font-black truncate">{profile.displayName || profile.username}</p>
+                <p className="text-sm text-muted-foreground truncate">{profile.teamName ?? "Not on a team yet"}</p>
               </div>
-              <p className="text-sm text-foreground/80 mb-6 flex-1">{team.description}</p>
-              <Button 
-                variant="secondary" 
-                className="w-full"
-                onClick={() => join({ teamId: team.id })}
-                disabled={isJoining}
-              >
-                Join Team
-              </Button>
+              {myTeamId != null && <Button size="sm" variant="outline" data-testid="button-leave-team" onClick={() => setLeaving(true)}>Leave</Button>}
             </Card>
-          ))}
-          {teams?.length === 0 && !showCreate && (
-            <div className="col-span-full text-center p-12 text-muted-foreground font-medium bg-card/50 rounded-3xl border border-border">
-              No teams exist yet. Be the first to create one!
-            </div>
           )}
-        </div>
+          <Button className="w-full gap-2 mb-6" onClick={() => setCreating(true)} data-testid="button-create-team"><Plus size={20} /> Start a team</Button>
+        </>
       )}
-    </div>
-    </div>
+
+      {isLoading ? <SkeletonList height="h-32" /> : isError ? <ErrorState message={error.message} onRetry={() => refetch()} /> : !teams?.length ? (
+        <EmptyState icon={Users} title="No teams yet">Start the first one and invite people to join.</EmptyState>
+      ) : (
+        <ul className="space-y-3">
+          {teams.map((team) => (
+            <li key={team.id} data-testid={`card-team-${team.id}`} className={`bg-card rounded-3xl p-4 border-2 ${team.id === myTeamId ? "border-primary" : "border-border"}`}>
+              <div className="flex items-start gap-3">
+                <div className="flex-1 min-w-0">
+                  <h2 className="font-display font-extrabold text-lg leading-tight break-words">{team.name}</h2>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    {team.memberCount} {team.memberCount === 1 ? "member" : "members"}, {team.totalXp.toLocaleString()} XP
+                  </p>
+                </div>
+                {team.id === myTeamId ? (
+                  <span className="min-h-11 text-sm font-bold text-green-700 flex items-center gap-1.5 shrink-0"><CheckCircle size={17} /> Your team</span>
+                ) : !isDemoMode && (
+                  <Button size="sm" variant="secondary" className="shrink-0" disabled={join.isPending} data-testid={`button-join-${team.id}`} onClick={() => join.mutate({ teamId: team.id })}>Join</Button>
+                )}
+              </div>
+              {team.description && <p className="text-sm mt-2 leading-relaxed break-words">{team.description}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Sheet open={creating} onClose={() => setCreating(false)} title="Start a team">
+        <form onSubmit={submit} className="space-y-4">
+          <div><Label htmlFor="team-name">Team name</Label><Input id="team-name" data-testid="input-team-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="North Coast Surfers" maxLength={80} required /></div>
+          <div><Label htmlFor="team-description">Where or what do you clean? (optional)</Label><Textarea id="team-description" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={300} /></div>
+          <Button type="submit" className="w-full" isLoading={create.isPending} data-testid="button-save-team">Create team</Button>
+        </form>
+      </Sheet>
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title={`Leave ${profile?.teamName ?? "team"}?`} description="You keep all your XP and can join again later.">
+        <Button variant="destructive" className="w-full" isLoading={leave.isPending} onClick={() => myTeamId != null && leave.mutate({ teamId: myTeamId })}>Leave team</Button>
+      </Sheet>
+    </PageBody>
   );
 }

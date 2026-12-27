@@ -24,6 +24,15 @@ router.post("/storage/uploads/request-url", async (req: Request, res: Response) 
     return;
   }
 
+  if (!req.isAuthenticated()) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  if (!parsed.data.contentType.startsWith("image/") || parsed.data.size > 20 * 1024 * 1024) {
+    res.status(400).json({ error: "Only photos up to 20 MB can be uploaded" });
+    return;
+  }
+
   try {
     const { name, size, contentType } = parsed.data;
 

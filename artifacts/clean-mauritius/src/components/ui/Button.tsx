@@ -2,21 +2,17 @@ import React, { ButtonHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 import { Loader2 } from 'lucide-react';
 
+type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'outline' | 'ghost' | 'destructive';
+type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
+
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'accent' | 'outline' | 'ghost' | 'destructive';
-  size?: 'sm' | 'md' | 'lg' | 'icon';
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   isLoading?: boolean;
 }
 
-export function Button({ 
-  variant = 'primary', 
-  size = 'md', 
-  isLoading = false, 
-  className, 
-  children, 
-  disabled, 
-  ...props 
-}: ButtonProps) {
+/** Same look as <Button>, for links (never nest a button inside an anchor). */
+export function buttonClass(variant: ButtonVariant = 'primary', size: ButtonSize = 'md', className?: string) {
   const baseStyles = "inline-flex items-center justify-center font-bold transition-all duration-300 ease-out active:scale-95 disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 outline-none focus-visible:ring-4";
   
   const variants = {
@@ -29,15 +25,19 @@ export function Button({
   };
 
   const sizes = {
-    sm: "px-4 py-2 text-sm rounded-xl",
+    sm: "px-4 min-h-11 py-2 text-sm rounded-xl",
     md: "px-6 py-3.5 text-base rounded-2xl",
-    lg: "px-8 py-5 text-lg rounded-2xl",
+    lg: "px-6 py-4 text-lg rounded-2xl",
     icon: "p-3 rounded-2xl"
   };
 
+  return cn(baseStyles, variants[variant], sizes[size], className);
+}
+
+export function Button({ variant, size, isLoading = false, className, children, disabled, ...props }: ButtonProps) {
   return (
     <button 
-      className={cn(baseStyles, variants[variant], sizes[size], className)} 
+      className={buttonClass(variant, size, className)}
       disabled={disabled || isLoading}
       {...props}
     >

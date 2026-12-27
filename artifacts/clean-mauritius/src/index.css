@@ -87,12 +87,53 @@
 }
 .leaflet-popup-content {
   margin: 0;
-  width: 280px !important;
+  width: min(270px, 74vw) !important;
+  font-size: 0.875rem;
 }
-.leaflet-popup-close-button {
-  color: white !important;
-  text-shadow: 0 1px 3px rgba(0,0,0,0.5);
-  padding: 8px !important;
+.leaflet-popup-content p { margin: 0; }
+.leaflet-container .leaflet-popup-close-button {
+  color: var(--color-muted-foreground);
+  width: 36px;
+  height: 36px;
+  line-height: 34px;
+  z-index: 2;
+}
+.leaflet-container .leaflet-bar a {
+  width: 44px;
+  height: 44px;
+  line-height: 42px;
+}
+.leaflet-container .leaflet-control-attribution { font-size: 9px; }
+.leaflet-container .map-link { color: var(--color-secondary-foreground); }
+
+/* iOS Safari zooms the page when a focused field is smaller than 16px */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+textarea,
+select {
+  font-size: max(16px, 1em) !important;
+}
+
+button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+
+/* Printable poster (PosterSheet renders into .print-root on <body>) */
+.print-root { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  html, body { height: auto !important; background: white !important; }
+  body > *:not(.print-root) { display: none !important; }
+  .print-root {
+    display: block;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Hide scrollbar utility */

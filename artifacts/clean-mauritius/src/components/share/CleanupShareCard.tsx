@@ -1,6 +1,7 @@
 import React from "react";
+import { CheckCircle, Hourglass, Leaf } from "lucide-react";
 
-const HASHTAGS = "#CleanMauritius #LeaveItBetter";
+const HASHTAGS = "#IslandCleaner #LeaveItBetter";
 
 interface Props {
   beforeUrl: string;
@@ -28,7 +29,7 @@ export const CleanupShareCard = React.forwardRef<HTMLDivElement, Props>(
         style={{
           width: 400,
           height: 480,
-          fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+          fontFamily: "'Outfit', 'DM Sans', sans-serif",
           background: "#0f1a12",
           borderRadius: 20,
           overflow: "hidden",
@@ -144,7 +145,7 @@ export const CleanupShareCard = React.forwardRef<HTMLDivElement, Props>(
                 {title || "Trash Spot Cleaned"}
               </p>
               <p style={{ color: "#86efac", fontSize: 12, fontWeight: 500, margin: "4px 0 0" }}>
-                📍 {location}
+                {location}
               </p>
             </div>
             <div
@@ -180,7 +181,7 @@ export const CleanupShareCard = React.forwardRef<HTMLDivElement, Props>(
               }}
             >
               <p style={{ color: "#4ade80", fontSize: 22, fontWeight: 900, margin: 0 }}>+{xp}</p>
-              <p style={{ color: "#86efac", fontSize: 10, fontWeight: 700, margin: "2px 0 0", letterSpacing: "0.1em" }}>XP EARNED</p>
+              <p style={{ color: "#86efac", fontSize: 10, fontWeight: 700, margin: "2px 0 0", letterSpacing: "0.1em" }}>{verified ? "XP EARNED" : "XP ONCE VERIFIED"}</p>
             </div>
             {/* Status */}
             <div
@@ -197,7 +198,7 @@ export const CleanupShareCard = React.forwardRef<HTMLDivElement, Props>(
                 gap: 3,
               }}
             >
-              <span style={{ fontSize: 16 }}>{verified ? "✅" : "⏳"}</span>
+              {verified ? <CheckCircle size={18} color="#4ade80" /> : <Hourglass size={18} color="#fbbf24" />}
               <p
                 style={{
                   color: verified ? "#4ade80" : "#fbbf24",
@@ -240,10 +241,10 @@ export const CleanupShareCard = React.forwardRef<HTMLDivElement, Props>(
                 fontSize: 12,
               }}
             >
-              🌿
+              <Leaf size={14} color="#fff" />
             </div>
             <span style={{ color: "#4ade80", fontSize: 12, fontWeight: 800, letterSpacing: "0.04em" }}>
-              Clean Mauritius
+              Island Cleaner
             </span>
           </div>
           {/* Hashtags */}

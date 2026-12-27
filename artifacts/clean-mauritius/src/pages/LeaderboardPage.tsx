@@ -1,178 +1,117 @@
-import React, { useState } from "react";
-import { useGetLeaderboard, useGetMyProfile } from "@workspace/api-client-react";
-import { useAuth } from "@workspace/replit-auth-web";
-import { useDemo } from "@/contexts/DemoContext";
-import { Card } from "@/components/ui/Card";
-import { Loader2, Medal, Trophy, Users } from "lucide-react";
-import { getImageUrl } from "@/lib/utils";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 import { Link } from "wouter";
+import { getGetLeaderboardQueryKey, useGetLeaderboard, type GetLeaderboardParams } from "@workspace/api-client-react";
+import { Globe, MapPin, Medal, Trophy, Users } from "lucide-react";
+import { Card } from "@/components/ui/Card";
+import { buttonClass } from "@/components/ui/Button";
+import { Avatar } from "@/components/Avatar";
+import { EmptyState, ErrorState, PageBody, PageTitle, SignUpPrompt, SkeletonList } from "@/components/States";
+import { useDemo } from "@/contexts/DemoContext";
+import { useMyProfile } from "@/hooks/use-my-profile";
+import { countryName } from "@/lib/countries";
 
-function Avatar({ src, name, size = 40 }: { src?: string | null; name?: string | null; size?: number }) {
-  const [broken, setBroken] = useState(false);
-  const initials = (name ?? "?").slice(0, 2).toUpperCase();
-  if (broken || !src) {
-    return (
-      <div
-        style={{ width: size, height: size, fontSize: size * 0.38 }}
-        className="rounded-full bg-gradient-to-br from-primary to-green-400 flex items-center justify-center text-white font-black shrink-0 border-2 border-white shadow-sm"
-      >
-        {initials}
-      </div>
-    );
-  }
-  return (
-    <img
-      src={getImageUrl(src)}
-      alt={name ?? "Avatar"}
-      onError={() => setBroken(true)}
-      style={{ width: size, height: size }}
-      className="rounded-full object-cover border-2 border-white shadow-sm shrink-0"
-    />
-  );
-}
+type Tab = "global" | "country" | "city" | "team";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "global", label: "World" },
+  { id: "country", label: "My country" },
+  { id: "city", label: "My city" },
+  { id: "team", label: "My team" },
+];
+const MEDALS = ["text-yellow-500", "text-slate-400", "text-amber-700"];
 
 export default function LeaderboardPage() {
-  const [tab, setTab] = useState<"global" | "team">("global");
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const [tab, setTab] = useState<Tab>("global");
   const { isDemoMode, demoUser } = useDemo();
+  const { data: profile } = useMyProfile();
+  const country = profile?.countryCode ?? undefined;
+  const city = profile?.city ?? undefined;
+  const teamId = profile?.teamId ?? undefined;
 
-  const { data: profile } = useGetMyProfile({
-    query: { enabled: isAuthenticated && !authLoading && !isDemoMode }
-  } as any);
-
-  const teamId = isDemoMode ? null : profile?.teamId ?? null;
-
-  const { data: leaderboard, isLoading } = useGetLeaderboard({
+  const params: GetLeaderboardParams = {
     type: tab,
     limit: 50,
-    ...(tab === "team" && teamId ? { teamId } : {}),
-  } as any);
+    ...(tab === "country" || tab === "city" ? { countryCode: country } : {}),
+    ...(tab === "city" ? { city } : {}),
+    ...(tab === "team" ? { teamId } : {}),
+  };
+  const available =
+    tab === "global" || (!isDemoMode && (tab === "country" ? !!country : tab === "city" ? !!country && !!city : !!teamId));
 
-  const showNoTeamState = tab === "team" && !teamId && !isDemoMode;
+  const { data, isLoading, isError, error, refetch } = useGetLeaderboard(params, {
+    query: { enabled: available, queryKey: getGetLeaderboardQueryKey(params) },
+  });
+
+  const me = isDemoMode ? demoUser : profile;
+  const place =
+    tab === "country" ? countryName(country) : tab === "city" ? city : tab === "team" ? profile?.teamName : "Everyone, everywhere";
+  const myRank = data?.find((e) => e.userId === profile?.id)?.rank;
 
   return (
-    <div className="h-full overflow-y-auto overscroll-contain">
-    <div className="max-w-4xl mx-auto p-4 md:p-8 w-full pb-8">
-      <div className="mb-8 text-center md:text-left flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-display font-black text-foreground flex items-center justify-center md:justify-start">
-            <Trophy className="text-accent mr-3 w-8 h-8" /> Rankings
-          </h1>
-          <p className="text-muted-foreground mt-2 font-medium">See who is making the biggest impact.</p>
-        </div>
+    <PageBody>
+      <PageTitle icon={Trophy} title="Rankings" />
 
-        <div className="flex bg-muted/50 p-1.5 rounded-2xl w-full md:w-auto border border-border">
-          <button
-            onClick={() => setTab("global")}
-            className={`flex-1 md:px-8 py-2.5 rounded-xl font-bold transition-all ${tab === "global" ? "bg-card shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-          >
-            Global
+      <div className="grid grid-cols-4 gap-0.5 bg-muted p-1 rounded-2xl mb-5" role="tablist">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} data-testid={`tab-${t.id}`} onClick={() => setTab(t.id)}
+            className={`min-h-11 px-0.5 rounded-xl font-bold text-[13px] leading-tight ${tab === t.id ? "bg-card shadow-sm" : "text-muted-foreground"}`}>
+            {t.label}
           </button>
-          <button
-            onClick={() => setTab("team")}
-            className={`flex-1 md:px-8 py-2.5 rounded-xl font-bold transition-all ${tab === "team" ? "bg-card shadow text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-          >
-            My Team
-          </button>
-        </div>
+        ))}
       </div>
 
-      {/* My profile strip */}
-      {(profile || isDemoMode) && (
-        <Card className="mb-6 p-4 bg-gradient-to-r from-primary/5 to-transparent border-primary/20">
-          <div className="flex items-center gap-4">
-            <Avatar
-              src={isDemoMode ? null : (profile as any)?.profileImageUrl}
-              name={isDemoMode ? demoUser.displayName : ((profile as any)?.displayName || (profile as any)?.username)}
-              size={48}
-            />
-            <div className="flex-1 min-w-0">
-              <p className="font-black text-foreground truncate">
-                {isDemoMode ? demoUser.displayName : ((profile as any)?.displayName || (profile as any)?.username || "Eco Warrior")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {isDemoMode
-                  ? `Lv.${demoUser.level} · ${demoUser.xp.toLocaleString()} XP`
-                  : `Lv.${(profile as any)?.level ?? 1} · ${((profile as any)?.xp ?? 0).toLocaleString()} XP`
-                }
-              </p>
-            </div>
-            <div className="text-right shrink-0">
-              <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Your XP</p>
-              <p className="font-black text-primary text-lg">
-                {isDemoMode ? demoUser.xp.toLocaleString() : ((profile as any)?.xp ?? 0).toLocaleString()}
-              </p>
-            </div>
+      {me && (
+        <Card className="mb-5 p-4 bg-gradient-to-r from-primary/10 to-card border-primary/20 flex items-center gap-3">
+          <Avatar src={me.profileImageUrl} name={me.displayName || me.username} size={48} />
+          <div className="flex-1 min-w-0">
+            <p className="font-black truncate">{me.displayName || me.username || "You"}</p>
+            <p className="text-sm text-muted-foreground">Level {me.level}{myRank ? `, ranked #${myRank} here` : ""}</p>
           </div>
+          <p className="font-display font-black text-green-700 text-xl shrink-0">{me.xp.toLocaleString()} XP</p>
         </Card>
       )}
 
-      {showNoTeamState ? (
-        <Card className="p-12 text-center">
-          <Users className="w-16 h-16 text-primary/30 mx-auto mb-4" />
-          <p className="font-bold text-lg text-foreground">You are not on a team yet</p>
-          <p className="text-muted-foreground mt-2 mb-6">Join or create a team to see how your group ranks against others island-wide.</p>
-          <Link href="/teams">
-            <button className="bg-primary text-primary-foreground font-bold px-6 py-3 rounded-2xl hover:opacity-90 transition-opacity">
-              Browse Teams
-            </button>
-          </Link>
-        </Card>
+      {!available ? (
+        isDemoMode ? (
+          <SignUpPrompt title="See how you rank locally" next="/leaderboard">Create an account to compare with your country, city and team.</SignUpPrompt>
+        ) : tab === "team" ? (
+          <EmptyState icon={Users} title="You are not on a team yet" action={<Link href="/teams" className={buttonClass()}>Browse teams</Link>}>
+            Join one or start your own to see how you compare.
+          </EmptyState>
+        ) : (
+          <EmptyState icon={MapPin} title="Tell us where you are" action={<Link href="/profile" className={buttonClass()}>Set my city</Link>}>
+            Add your country and city in your profile to see this ranking.
+          </EmptyState>
+        )
       ) : (
-        <Card className="p-2 md:p-4 bg-card/60">
-          {isLoading ? (
-            <div className="p-12 flex justify-center"><Loader2 className="animate-spin text-primary w-8 h-8" /></div>
+        <>
+          <h2 className="font-display font-extrabold text-lg mb-3 truncate">{place}</h2>
+          {isLoading ? <SkeletonList rows={6} height="h-[72px]" /> : isError ? <ErrorState message={error.message} onRetry={() => refetch()} /> : !data?.length ? (
+            <EmptyState icon={Globe} title="Nobody here yet">Report or clean a spot to take first place.</EmptyState>
           ) : (
-            <div className="flex flex-col space-y-2">
-              <AnimatePresence mode="wait">
-                {leaderboard?.map((entry, idx) => (
-                  <motion.div
-                    key={`${tab}-${entry.userId}`}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: idx * 0.05 }}
-                    className={`flex items-center p-3 md:p-4 rounded-2xl transition-colors hover:bg-white/50 dark:hover:bg-black/20 ${idx < 3 ? "bg-gradient-to-r from-primary/5 to-transparent" : ""}`}
-                  >
-                    <div className="w-8 md:w-12 text-center font-display font-black text-xl md:text-2xl shrink-0">
-                      {idx === 0 ? <Medal className="w-8 h-8 mx-auto text-yellow-500 drop-shadow-md" /> :
-                       idx === 1 ? <Medal className="w-8 h-8 mx-auto text-slate-400 drop-shadow-md" /> :
-                       idx === 2 ? <Medal className="w-8 h-8 mx-auto text-amber-700 drop-shadow-md" /> :
-                       <span className="text-muted-foreground/50">#{entry.rank}</span>}
-                    </div>
-
-                    <div className="ml-2 mr-4 shrink-0">
-                      <Avatar src={entry.profileImageUrl} name={entry.displayName || entry.username} size={48} />
-                    </div>
-
+            <ol className="bg-card rounded-3xl border border-border overflow-hidden divide-y divide-border">
+              {data.map((entry) => {
+                const mine = entry.userId === profile?.id;
+                return (
+                  <li key={entry.userId} data-testid={`row-rank-${entry.rank}`} className={`flex items-center gap-3 px-3 py-3 ${mine ? "bg-primary/10" : ""}`}>
+                    <span className="w-9 text-center font-display font-black shrink-0">
+                      {entry.rank <= 3 ? <Medal size={28} className={`mx-auto ${MEDALS[entry.rank - 1]}`} aria-label={`Rank ${entry.rank}`} /> : <span className="text-muted-foreground">{entry.rank}</span>}
+                    </span>
+                    <Avatar src={entry.profileImageUrl} name={entry.displayName || entry.username} size={44} />
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-foreground truncate text-base md:text-lg">
-                        {entry.displayName || entry.username || "Eco Warrior"}
-                      </h3>
-                      <div className="flex items-center text-xs md:text-sm text-muted-foreground mt-0.5 space-x-3">
-                        <span className="font-bold bg-muted px-2 py-0.5 rounded-md">Lvl {entry.level}</span>
-                        {entry.teamName && <span className="truncate max-w-[100px] md:max-w-xs">{entry.teamName}</span>}
-                      </div>
+                      <p className="font-bold truncate">{entry.displayName || entry.username || "Cleaner"}{mine && " (you)"}</p>
+                      <p className="text-xs text-muted-foreground truncate">Level {entry.level}{entry.teamName && `, ${entry.teamName}`}</p>
                     </div>
-
-                    <div className="text-right shrink-0">
-                      <div className="font-black text-primary text-lg md:text-xl font-display">{entry.xp.toLocaleString()}</div>
-                      <div className="text-xs text-muted-foreground font-bold uppercase tracking-wider">XP</div>
-                    </div>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-
-              {(!leaderboard || leaderboard.length === 0) && (
-                <div className="text-center p-12 text-muted-foreground font-medium">
-                  {tab === "team" ? "No team members found. Invite people to join your team!" : "No entries yet. Be the first!"}
-                </div>
-              )}
-            </div>
+                    <span className="text-right shrink-0">
+                      <span className="font-display font-black text-green-700 text-lg block leading-none">{entry.xp.toLocaleString()}</span>
+                      <span className="text-xs text-muted-foreground font-bold">XP</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
           )}
-        </Card>
+        </>
       )}
-    </div>
-    </div>
+    </PageBody>
   );
 }

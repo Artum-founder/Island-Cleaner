@@ -1,22 +1,20 @@
-import React, { useEffect, useRef, useState, useCallback } from "react";
-import {
-  MapContainer,
-  TileLayer,
-  Marker,
-  Popup,
-  ZoomControl,
-  useMapEvents,
-  useMap,
-} from "react-leaflet";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { MapContainer, TileLayer, Marker, Popup, ZoomControl, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { useListTrashSpots, useGetMyProfile } from "@workspace/api-client-react";
-import { useAuth } from "@workspace/replit-auth-web";
-import { useDemo } from "@/contexts/DemoContext";
+import {
+  getListPendingCleanupsQueryKey, useListPartners, useListPendingCleanups, useListTrashSpots, type TrashSpot,
+} from "@workspace/api-client-react";
+import { Check, ChevronRight, ExternalLink, FlaskConical, LocateFixed, Loader2, MapPin, ShieldCheck, X } from "lucide-react";
 import { Link } from "wouter";
-import { PlusCircle, Filter, FlaskConical, LocateFixed, MapPin, X, ChevronRight, CheckCheck } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useDemo, type DemoSpot } from "@/contexts/DemoContext";
+import { useMyProfile } from "@/hooks/use-my-profile";
+import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/Button";
 import { SpotDetailSheet } from "@/components/SpotDetailSheet";
+import { WORLD_VIEW } from "@/lib/geo";
+import { PARTNER_TYPES, safeUrl, siteName } from "@/lib/partners";
 
 // ── Platform detection ─────────────────────────────────────────────────────
 function detectPlatform(): "ios" | "android" | "desktop" {
@@ -51,7 +49,7 @@ function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDi
       ? {
           title: "Allow Location on Android",
           steps: [
-            "Tap the lock 🔒 or info ℹ icon in the address bar",
+            "Tap the lock or info icon in the address bar",
             "Tap Permissions → Location",
             'Choose "Allow" or "Allow while using the app"',
             'Tap "Try Again" below',
@@ -62,7 +60,7 @@ function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDi
       : {
           title: "Allow Location in Your Browser",
           steps: [
-            "Click the lock icon 🔒 in the address bar",
+            "Click the lock icon in the address bar",
             "Open Site Settings or Permissions",
             'Set Location to "Allow"',
             'Click "Try Again" below',
@@ -73,8 +71,7 @@ function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDi
 
   return (
     <div className="absolute bottom-0 left-0 right-0 z-[500] animate-slide-up">
-      <div className="bg-card border-t border-border rounded-t-2xl shadow-2xl px-5 pt-5"
-           style={{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))' }}>
+      <div className="bg-card border-t border-border rounded-t-2xl shadow-2xl px-5 py-5">
         {/* Header */}
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2.5">
@@ -86,7 +83,7 @@ function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDi
               <p className="text-xs text-muted-foreground mt-0.5">Location access was blocked</p>
             </div>
           </div>
-          <button onClick={onDismiss} className="w-7 h-7 rounded-full bg-muted flex items-center justify-center shrink-0 ml-2 mt-0.5">
+          <button onClick={onDismiss} aria-label="Close" className="w-11 h-11 rounded-full bg-muted flex items-center justify-center shrink-0 ml-2">
             <X size={14} />
           </button>
         </div>
@@ -94,7 +91,7 @@ function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDi
         {/* iOS tip callout */}
         {config.note && (
           <div className="bg-blue-50 border border-blue-100 rounded-xl px-3 py-2 mb-3 text-xs text-blue-700 font-medium">
-            💡 {config.note}
+            {config.note}
           </div>
         )}
 
@@ -118,7 +115,7 @@ function LocationDeniedSheet({ onRetry, onDismiss }: { onRetry: () => void; onDi
         {platform === "ios" && (
           <button
             onClick={onRetry}
-            className="w-full text-center text-xs text-muted-foreground py-1 hover:text-foreground transition-colors"
+            className="w-full text-center text-sm text-muted-foreground min-h-11 hover:text-foreground transition-colors"
           >
             Already enabled? Try without reloading
           </button>
@@ -138,10 +135,6 @@ function MapInvalidator() {
   }, [map]);
   return null;
 }
-
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-
-const MAURITIUS_CENTER: [number, number] = [-20.25, 57.55];
 
 const getMarkerIcon = (severity: string, status: string, isDemo = false) => {
   let color = "#f59e0b";
@@ -192,336 +185,243 @@ const myLocationIcon = L.divIcon({
   iconSize: [0, 0],
 });
 
-function FlyToLocation({ lat, lng, trigger }: { lat: number; lng: number; trigger: number }) {
+const partnerIcon = L.divIcon({
+  className: "bg-transparent border-0",
+  html: `<div style="
+    width: 34px; height: 34px; border-radius: 12px; background: #0284c7; border: 3px solid white;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center;
+  "><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9.5 20v-5h5v5"/></svg></div>`,
+  iconSize: [34, 34],
+  iconAnchor: [17, 17],
+  popupAnchor: [0, -16],
+});
+
+type View = { center: [number, number]; zoom: number };
+
+/**
+ * Settles the opening view once: home spot, then city, then GPS. The profile can arrive after the
+ * map has mounted. Stops for good as soon as the person touches the map.
+ */
+function InitialView({ target }: { target: View | null }) {
   const map = useMap();
-  const prevTrigger = useRef(-1);
+  const settled = useRef(false);
+
   useEffect(() => {
-    if (trigger > 0 && trigger !== prevTrigger.current) {
-      prevTrigger.current = trigger;
-      map.flyTo([lat, lng], 15, { animate: true, duration: 1.2 });
-    }
-  }, [trigger, lat, lng, map]);
+    const el = map.getContainer();
+    const stop = () => { settled.current = true; };
+    const events = ["pointerdown", "wheel", "keydown"] as const;
+    events.forEach((e) => el.addEventListener(e, stop, { passive: true }));
+    return () => events.forEach((e) => el.removeEventListener(e, stop));
+  }, [map]);
+
+  useEffect(() => {
+    if (!target || settled.current) return;
+    settled.current = true;
+    map.setView(target.center, target.zoom, { animate: false });
+  }, [map, target]);
   return null;
 }
 
-function InitialCenter({ lat, lng }: { lat: number; lng: number }) {
+function FlyToLocation({ location, trigger }: { location: [number, number]; trigger: number }) {
   const map = useMap();
-  const done = useRef(false);
+  const last = useRef(0);
   useEffect(() => {
-    if (!done.current) {
-      done.current = true;
-      map.setView([lat, lng], 13, { animate: false });
+    if (trigger > last.current) {
+      last.current = trigger;
+      map.flyTo(location, 15, { duration: 1.2 });
     }
-  }, [lat, lng, map]);
+  }, [trigger, location, map]);
   return null;
 }
 
-function BoundsTracker({ onChange }: { onChange: (b: any) => void }) {
-  useMapEvents({
-    moveend(e) { const b = e.target.getBounds(); onChange({ minLat: b.getSouth(), maxLat: b.getNorth(), minLng: b.getWest(), maxLng: b.getEast() }); },
-    zoomend(e) { const b = e.target.getBounds(); onChange({ minLat: b.getSouth(), maxLat: b.getNorth(), minLng: b.getWest(), maxLng: b.getEast() }); },
-  });
-  return null;
-}
+type StatusFilter = "active" | "cleaned" | "all";
+const FILTERS: { id: StatusFilter; label: string }[] = [
+  { id: "active", label: "To clean" },
+  { id: "cleaned", label: "Cleaned" },
+  { id: "all", label: "All" },
+];
 
-type StatusFilter = "all" | "active" | "cleaned";
+type AnySpot = TrashSpot | DemoSpot;
 
 export default function MapPage() {
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { isLoading: authLoading } = useAuth();
   const { isDemoMode, demoUser } = useDemo();
+  const { data: profile, isLoading: profileLoading } = useMyProfile();
   const [filter, setFilter] = useState<StatusFilter>("active");
-  const [showFilter, setShowFilter] = useState(false);
+  const [selectedSpot, setSelectedSpot] = useState<AnySpot | null>(null);
 
-  const [selectedSpot, setSelectedSpot] = useState<any | null>(null);
-
-  const [gpsLocation, setGpsLocation] = useState<[number, number] | null>(null);
-  // 'unknown' = not yet queried, 'prompt' = will ask, 'granted' = allowed, 'denied' = blocked
-  const [gpsPermission, setGpsPermission] = useState<"unknown" | "prompt" | "granted" | "denied">("unknown");
+  const [gps, setGps] = useState<[number, number] | null>(null);
+  const [locating, setLocating] = useState(false);
   const [showDeniedSheet, setShowDeniedSheet] = useState(false);
   const [flyTrigger, setFlyTrigger] = useState(0);
-  const permStatusRef = useRef<PermissionStatus | null>(null);
 
-  const { data: profile } = useGetMyProfile({
-    query: { enabled: isAuthenticated && !authLoading && !isDemoMode }
-  } as any);
-
-  const { data: realSpots, isLoading, refetch: refetchSpots } = useListTrashSpots();
-
-  const homeLat = isDemoMode ? (demoUser?.homeLat ?? null) : (profile?.homeLat ?? null);
-  const homeLng = isDemoMode ? (demoUser?.homeLng ?? null) : (profile?.homeLng ?? null);
-
-  const allSpots = [
-    ...(realSpots ?? []),
-    ...(isDemoMode ? (demoUser?.spots ?? []) : []),
-  ];
-
-  const visibleSpots = allSpots.filter((s) => {
-    if (filter === "active") return s.status !== "cleaned";
-    if (filter === "cleaned") return s.status === "cleaned";
-    return true;
+  const { data: realSpots, isLoading, isError, refetch: refetchSpots } = useListTrashSpots();
+  const { data: partners } = useListPartners();
+  const { data: pending } = useListPendingCleanups({
+    query: { enabled: !isDemoMode, queryKey: getListPendingCleanupsQueryKey() },
   });
+  const toVerify = (pending ?? []).filter((c) => !c.hasVoted && c.userId !== profile?.id).length;
 
-  const activeCount = allSpots.filter((s) => s.status !== "cleaned").length;
+  const homeLat = isDemoMode ? demoUser?.homeLat : profile?.homeLat;
+  const homeLng = isDemoMode ? demoUser?.homeLng : profile?.homeLng;
+  const cityLat = profile?.cityLat;
+  const cityLng = profile?.cityLng;
+  const profileReady = isDemoMode || (!authLoading && !profileLoading);
+  const hasPlace = (homeLat != null && homeLng != null) || (cityLat != null && cityLng != null);
 
-  // Request GPS position and handle the result
-  const requestGps = useCallback((flyAfter = false) => {
-    if (!navigator.geolocation) return;
+  const target = useMemo<View | null>(() => {
+    if (!profileReady) return null;
+    if (homeLat != null && homeLng != null) return { center: [homeLat, homeLng], zoom: 14 };
+    if (cityLat != null && cityLng != null) return { center: [cityLat, cityLng], zoom: 12 };
+    if (gps) return { center: gps, zoom: 14 };
+    return null;
+  }, [profileReady, homeLat, homeLng, cityLat, cityLng, gps]);
+  const start = useRef<View>(target ?? WORLD_VIEW);
+
+  const allSpots: AnySpot[] = [...(realSpots ?? []), ...(isDemoMode ? (demoUser?.spots ?? []) : [])];
+  const visibleSpots = allSpots.filter((s) =>
+    filter === "all" ? true : filter === "cleaned" ? s.status === "cleaned" : s.status !== "cleaned",
+  );
+
+  const requestGps = useCallback((asked: boolean) => {
+    if (!navigator.geolocation) {
+      if (asked) toast({ title: "This browser cannot share your location", variant: "destructive" });
+      return;
+    }
+    if (asked) setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
-        setGpsLocation([pos.coords.latitude, pos.coords.longitude]);
-        setGpsPermission("granted");
+        setGps([pos.coords.latitude, pos.coords.longitude]);
+        setLocating(false);
         setShowDeniedSheet(false);
-        if (flyAfter) setFlyTrigger((t) => t + 1);
+        if (asked) setFlyTrigger((t) => t + 1);
       },
       (err) => {
-        if (err.code === 1 /* PERMISSION_DENIED */) {
-          setGpsPermission("denied");
-          setShowDeniedSheet(true);
-        }
+        setLocating(false);
+        if (!asked) return;
+        if (err.code === err.PERMISSION_DENIED) setShowDeniedSheet(true);
+        else toast({ title: "Could not find you", description: "Try again in a moment.", variant: "destructive" });
       },
-      { enableHighAccuracy: false, timeout: 10000 }
+      { enableHighAccuracy: asked, timeout: 10000, maximumAge: 60000 },
     );
   }, []);
 
-  // On mount: query permission state first, then act accordingly
+  // Ask for GPS on opening only when nothing else tells us where to start; otherwise use it if already allowed.
   useEffect(() => {
-    if (!navigator.geolocation) return;
-
-    // Permissions API: supported on Android Chrome; on iOS it may be absent or return 'prompt' always
-    if ("permissions" in navigator) {
-      navigator.permissions.query({ name: "geolocation" as PermissionName }).then((status) => {
-        permStatusRef.current = status;
-        setGpsPermission(status.state as "prompt" | "granted" | "denied");
-
-        if (status.state === "granted") {
-          requestGps(false);
-        } else if (status.state === "prompt") {
-          // Will ask — auto-trigger the browser prompt
-          requestGps(false);
-        }
-        // If denied — don't auto-request (it would silently fail); wait for user to tap the button
-
-        // Listen for changes (e.g. user enables in settings while app is open)
-        status.onchange = () => {
-          setGpsPermission(status.state as "prompt" | "granted" | "denied");
-          if (status.state === "granted") {
-            requestGps(false);
-            setShowDeniedSheet(false);
-          }
-        };
-      }).catch(() => {
-        // Permissions API not supported — just try requesting
-        requestGps(false);
-      });
-    } else {
-      // No Permissions API (some older iOS Safari) — just request directly
+    if (!profileReady || isDemoMode) return;
+    if (!hasPlace) {
       requestGps(false);
-    }
-
-    return () => {
-      if (permStatusRef.current) permStatusRef.current.onchange = null;
-    };
-  }, [requestGps]);
-
-  const handleLocateMe = useCallback(() => {
-    if (gpsPermission === "denied") {
-      setShowDeniedSheet(true);
       return;
     }
-    if (gpsLocation) {
-      setFlyTrigger((t) => t + 1);
-      return;
-    }
-    requestGps(true);
-  }, [gpsPermission, gpsLocation, requestGps]);
-
-  const handleRetry = useCallback(() => {
-    requestGps(true);
-  }, [requestGps]);
-
-  const mapCenter = gpsLocation ?? (homeLat && homeLng ? [homeLat, homeLng] as [number, number] : MAURITIUS_CENTER);
+    navigator.permissions
+      ?.query({ name: "geolocation" as PermissionName })
+      .then((status) => { if (status.state === "granted") requestGps(false); })
+      .catch(() => {});
+  }, [profileReady, hasPlace, isDemoMode, requestGps]);
 
   return (
-    <div className="relative w-full h-full bg-slate-100 flex flex-col">
-      {/* Floating Header */}
-      <div className="absolute top-4 left-4 right-4 z-[400] pointer-events-none">
-        <div className={`backdrop-blur-md p-3 md:p-4 rounded-2xl shadow-lg border flex items-center justify-between pointer-events-auto gap-3 transition-colors duration-300 ${
-          filter === "cleaned"
-            ? "bg-emerald-50/95 border-emerald-200/70"
-            : "bg-card/90 border-white/50"
-        }`}>
-          <div>
-            <h2 className={`font-bold text-base md:text-lg leading-tight flex items-center gap-2 ${filter === "cleaned" ? "text-emerald-800" : ""}`}>
-              {filter === "cleaned" ? (
-                <><CheckCheck size={18} className="text-emerald-600" /> Cleaned Spots</>
-              ) : filter === "active" ? (
-                "Active Zones"
-              ) : (
-                "All Spots"
-              )}
-              {isDemoMode && (
-                <span className="text-xs font-bold bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full flex items-center gap-1">
-                  <FlaskConical size={10} /> Demo
-                </span>
-              )}
-            </h2>
-            <p className={`text-xs md:text-sm ${filter === "cleaned" ? "text-emerald-700/70" : "text-muted-foreground"}`}>
-              {isLoading ? "Loading spots…" : filter === "cleaned"
-                ? `${allSpots.filter(s => s.status === "cleaned").length} verified clean`
-                : `${activeCount} spot${activeCount !== 1 ? "s" : ""} need cleaning`
-              }
+    <div className="relative w-full h-full bg-sky-100">
+      <div className="absolute top-3 inset-x-3 z-[400] md:max-w-md bg-card/95 backdrop-blur-md rounded-3xl shadow-lg p-2.5">
+        <div className="flex items-center justify-between gap-2 pl-2">
+          <div className="min-w-0">
+            <h1 className="text-lg leading-tight truncate flex items-center gap-2">
+              Cleanup map
+              {isDemoMode && <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><FlaskConical size={11} /> Demo</span>}
+            </h1>
+            <p className="text-xs text-muted-foreground truncate" data-testid="text-spot-count">
+              {isLoading ? "Loading spots" : isError ? (
+                <button onClick={() => refetchSpots()} className="underline font-bold">Spots did not load. Try again</button>
+              ) : `${visibleSpots.length} ${visibleSpots.length === 1 ? "spot" : "spots"} worldwide`}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            {/* Cleaned Map toggle */}
-            <button
-              onClick={() => setFilter(f => f === "cleaned" ? "active" : "cleaned")}
-              title={filter === "cleaned" ? "Show active spots" : "Show cleaned spots map"}
-              className={`h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-bold transition-colors ${
-                filter === "cleaned"
-                  ? "bg-emerald-600 text-white"
-                  : "bg-muted/60 text-muted-foreground hover:bg-emerald-50 hover:text-emerald-700"
-              }`}
-            >
-              <CheckCheck size={14} />
-              <span className="hidden sm:inline">{filter === "cleaned" ? "Cleaned" : "Cleaned"}</span>
-            </button>
-
-            <div className="relative">
-              <button
-                onClick={() => setShowFilter((v) => !v)}
-                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
-                  filter === "cleaned"
-                    ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-200"
-                    : "bg-muted/60 hover:bg-muted text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Filter size={16} />
-              </button>
-              {showFilter && (
-                <div className="absolute right-0 top-11 bg-card border border-border rounded-xl shadow-xl p-2 w-44 z-10 space-y-1">
-                  {(["all", "active", "cleaned"] as StatusFilter[]).map((f) => (
-                    <button
-                      key={f}
-                      onClick={() => { setFilter(f); setShowFilter(false); }}
-                      className={`w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors capitalize ${
-                        filter === f ? "bg-primary text-primary-foreground" : "hover:bg-muted"
-                      }`}
-                    >
-                      {f === "all" ? "All Spots" : f === "active" ? "Needs Cleaning" : "Cleaned ✓"}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* GPS / My Location button */}
-            <button
-              onClick={handleLocateMe}
-              title={
-                gpsPermission === "denied"
-                  ? "Location blocked — tap for help"
-                  : gpsLocation
-                  ? "Centre on my location"
-                  : "Find my location"
-              }
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
-                gpsPermission === "denied"
-                  ? "bg-orange-50 text-orange-400 hover:bg-orange-100"
-                  : gpsLocation
-                  ? "bg-primary/15 text-primary hover:bg-primary/25"
-                  : "bg-muted/60 text-muted-foreground hover:bg-muted"
-              }`}
-            >
-              <LocateFixed size={18} />
-            </button>
-          </div>
+          <Link href="/verify" data-testid="link-verify" className="shrink-0 min-h-11 px-3.5 rounded-2xl bg-secondary/12 text-sky-800 font-bold text-sm flex items-center gap-1.5">
+            <ShieldCheck size={18} /> Verify
+            {toVerify > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-sky-700 text-white text-xs flex items-center justify-center" aria-label={`${toVerify} waiting`}>{toVerify}</span>}
+          </Link>
         </div>
+        <div className="grid grid-cols-3 gap-1 bg-muted rounded-2xl p-1 mt-2">
+          {FILTERS.map((f) => (
+            <button key={f.id} aria-pressed={filter === f.id} data-testid={`filter-${f.id}`} onClick={() => setFilter(f.id)}
+              className={`min-h-11 rounded-xl text-sm font-bold ${filter === f.id ? "bg-card shadow-sm" : "text-muted-foreground"}`}>
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <ul className="flex items-center justify-between gap-2 px-2 pt-2 text-[11px] font-semibold text-muted-foreground">
+          {[
+            ["High", "bg-red-500 rounded-full"], ["Medium", "bg-amber-500 rounded-full"], ["Low", "bg-green-500 rounded-full"],
+            ["Cleaned", "bg-emerald-600 rounded-full"], ["Partner", "bg-sky-600 rounded-[3px]"],
+          ].map(([label, dot]) => (
+            <li key={label} className="flex items-center gap-1"><span className={`w-2.5 h-2.5 ${dot}`} /> {label}</li>
+          ))}
+        </ul>
       </div>
 
-      {/* Legend */}
-      <div className="absolute top-[88px] left-4 z-[400] pointer-events-none">
-        <div className="bg-card/85 backdrop-blur-md px-3 py-2 rounded-xl shadow-md border border-white/40 flex items-center gap-3 text-xs font-semibold text-muted-foreground pointer-events-none flex-wrap">
-          <span className="flex items-center gap-1.5"><span className="inline-block w-3 h-3 rounded-full bg-red-500 border-2 border-white shadow" /> High</span>
-          <span className="flex items-center gap-1.5"><span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white shadow" /> Medium</span>
-          <span className="flex items-center gap-1.5"><span className="inline-block w-2 h-2 rounded-full bg-green-400 border-2 border-white shadow" /> Low</span>
-          <span className="flex items-center gap-1.5"><span className="inline-block w-2 h-2 rounded-full bg-emerald-500 border-2 border-white shadow" /> Done</span>
-          {isDemoMode && <span className="flex items-center gap-1.5 text-amber-600"><span className="inline-block w-2 h-2 rounded-full border-2 border-dashed border-amber-500" /> Demo</span>}
-        </div>
-      </div>
-
-      {/* Map */}
-      <div className="flex-1 w-full relative z-0">
+      <div className="absolute inset-0 z-0">
         <MapContainer
-          center={mapCenter}
-          zoom={11}
+          center={start.current.center}
+          zoom={start.current.zoom}
           className="w-full h-full"
           zoomControl={false}
-          minZoom={9}
+          minZoom={2}
           maxZoom={18}
+          worldCopyJump
+          maxBounds={[[-85, -720], [85, 720]]}
+          maxBoundsViscosity={0.8}
         >
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            maxZoom={19}
           />
           <ZoomControl position="bottomleft" />
-          <BoundsTracker onChange={() => {}} />
           <MapInvalidator />
+          <InitialView target={target} />
 
-          {/* Fly to GPS when user clicks locate button */}
-          {gpsLocation && (
-            <FlyToLocation lat={gpsLocation[0]} lng={gpsLocation[1]} trigger={flyTrigger} />
+          {gps && (
+            <>
+              <FlyToLocation location={gps} trigger={flyTrigger} />
+              <Marker position={gps} icon={myLocationIcon}>
+                <Popup><div className="p-3.5 font-bold">You are here</div></Popup>
+              </Marker>
+            </>
           )}
 
-          {/* Show blue dot at GPS location */}
-          {gpsLocation && (
-            <Marker position={gpsLocation} icon={myLocationIcon}>
-              <Popup><div className="text-sm font-semibold text-blue-600">Your location</div></Popup>
-            </Marker>
-          )}
-
-          {/* Set initial view to home or GPS if available */}
-          {(homeLat && homeLng) && (
-            <InitialCenter lat={homeLat} lng={homeLng} />
-          )}
+          {(partners ?? []).map((p) => {
+            if (p.latitude == null || p.longitude == null) return null;
+            const url = safeUrl(p.website);
+            return (
+              <Marker key={`partner-${p.id}`} position={[p.latitude, p.longitude]} icon={partnerIcon} title={p.name} zIndexOffset={-100}>
+                <Popup>
+                  <div className="font-sans p-3.5">
+                    <p className="text-xs font-bold text-sky-700 pr-7">{PARTNER_TYPES[p.type].label}</p>
+                    <p className="font-display font-extrabold text-base leading-tight mt-0.5">{p.name}</p>
+                    {p.address && <p className="text-xs text-muted-foreground mt-1">{p.address}</p>}
+                    {url && (
+                      <a href={url} target="_blank" rel="noreferrer noopener" className="map-link mt-3 min-h-11 rounded-xl bg-sky-700 font-bold flex items-center justify-center gap-2 px-3">
+                        <span className="truncate">{siteName(p.website)}</span> <ExternalLink size={14} className="shrink-0" />
+                      </a>
+                    )}
+                  </div>
+                </Popup>
+              </Marker>
+            );
+          })}
 
           {visibleSpots.map((spot) => {
-            const isDemo = "isDemo" in spot && spot.isDemo === true;
-            const spotId = String(spot.id);
-            const isCleaned = spot.status === "cleaned";
+            const isDemo = "isDemo" in spot;
+            const label = spot.status === "cleaned" ? "Cleaned" : spot.status === "in_progress" ? "Awaiting verification" : `${spot.severity} priority`;
             return (
-              <Marker
-                key={`${isDemo ? "demo" : "real"}-${spotId}`}
-                position={[spot.latitude, spot.longitude]}
-                icon={getMarkerIcon(spot.severity, spot.status, isDemo)}
-              >
-                <Popup maxWidth={260} className="clean-popup">
-                  <div className="font-sans py-0.5">
-                    {/* Title + XP */}
-                    <div className="flex items-start justify-between gap-2 mb-1.5">
-                      <p className="font-bold text-sm leading-snug flex-1">{spot.title || "Reported Trash"}</p>
-                      <span className="shrink-0 bg-primary/10 text-primary font-black text-xs px-2 py-1 rounded-lg whitespace-nowrap">
-                        +{spot.xpReward ?? 150} XP
-                      </span>
-                    </div>
-
-                    {/* Severity / status chip */}
-                    <span className={`inline-block mb-2.5 text-xs font-bold px-2 py-0.5 rounded-full uppercase tracking-wide ${
-                      isCleaned ? "bg-green-100 text-green-700"
-                      : spot.severity === "high" ? "bg-red-100 text-red-700"
-                      : spot.severity === "medium" ? "bg-orange-100 text-orange-700"
-                      : "bg-green-50 text-green-600"
-                    }`}>
-                      {isCleaned ? "✓ Cleaned" : spot.severity}
-                    </span>
-
-                    {/* View Details button — opens full sheet */}
-                    <button
-                      onClick={() => setSelectedSpot(spot)}
-                      className="w-full flex items-center justify-between bg-muted/70 hover:bg-muted rounded-xl px-3 py-2 text-sm font-semibold transition-colors"
-                    >
-                      <span>See Full Details</span>
-                      <ChevronRight size={15} className="text-muted-foreground" />
+              <Marker key={`${isDemo ? "demo" : "real"}-${spot.id}`} position={[spot.latitude, spot.longitude]} icon={getMarkerIcon(spot.severity, spot.status, isDemo)} title={spot.title || "Reported trash"}>
+                <Popup>
+                  <div className="font-sans p-3.5">
+                    <p className="font-display font-extrabold text-base leading-tight pr-7 break-words">{spot.title || "Reported trash"}</p>
+                    <p className="text-xs text-muted-foreground first-letter:uppercase flex items-center gap-1" style={{ marginTop: 4 }}>
+                      {spot.status === "cleaned" && <Check size={13} className="text-green-700" />}{label}
+                      {spot.status === "active" && `, +${spot.xpReward ?? 150} XP`}
+                    </p>
+                    <button onClick={() => setSelectedSpot(spot)} data-testid={`button-details-${spot.id}`} className="mt-3 w-full min-h-11 flex items-center justify-between bg-muted rounded-xl px-3.5 text-sm font-bold">
+                      See details <ChevronRight size={16} />
                     </button>
                   </div>
                 </Popup>
@@ -531,34 +431,26 @@ export default function MapPage() {
         </MapContainer>
       </div>
 
-      {/* Report FAB — positioned above the fixed bottom nav with safe-area clearance */}
-      <div className="absolute right-4 z-[400]" style={{ bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))' }}>
-        <Link href="/report">
-          <button className="group flex items-center justify-center w-16 h-16 bg-primary text-primary-foreground rounded-full shadow-[0_10px_25px_rgba(34,197,94,0.6)] hover:scale-105 active:scale-95 transition-all duration-300">
-            <PlusCircle size={32} className="group-hover:rotate-90 transition-transform duration-300" />
-          </button>
-        </Link>
-      </div>
+      <button
+        onClick={() => (gps ? setFlyTrigger((t) => t + 1) : requestGps(true))}
+        aria-label={gps ? "Go to my location" : "Find my location"}
+        data-testid="button-locate"
+        className="absolute right-3 bottom-7 z-[400] w-13 h-13 rounded-full bg-card shadow-lg flex items-center justify-center text-sky-700"
+      >
+        {locating ? <Loader2 size={22} className="animate-spin" /> : <LocateFixed size={22} />}
+      </button>
 
-      {/* Spot detail sheet — slides up when a spot is selected */}
       {selectedSpot && (
         <SpotDetailSheet
           spot={selectedSpot}
           onClose={() => setSelectedSpot(null)}
-          currentUserId={isAuthenticated && !isDemoMode ? (profile?.id ?? null) : null}
-          onDelete={() => {
-            setSelectedSpot(null);
-            refetchSpots();
-          }}
+          currentUserId={isDemoMode ? null : (profile?.id ?? null)}
+          onDelete={() => { setSelectedSpot(null); refetchSpots(); }}
         />
       )}
 
-      {/* Location denied bottom sheet */}
       {showDeniedSheet && !selectedSpot && (
-        <LocationDeniedSheet
-          onRetry={handleRetry}
-          onDismiss={() => setShowDeniedSheet(false)}
-        />
+        <LocationDeniedSheet onRetry={() => requestGps(true)} onDismiss={() => setShowDeniedSheet(false)} />
       )}
     </div>
   );

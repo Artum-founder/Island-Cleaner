@@ -1,247 +1,116 @@
-import React from "react";
-import { useAuth } from "@workspace/replit-auth-web";
-import { useLocation, Link } from "wouter";
 import { useEffect } from "react";
-import { Button } from "@/components/ui/Button";
+import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
+import { Building2, Camera, Gift, Leaf, School, Sparkles, UsersRound } from "lucide-react";
+import { Button, buttonClass } from "@/components/ui/Button";
+import { Splash } from "@/components/Splash";
+import { useAuth } from "@/contexts/AuthContext";
 import { useDemo } from "@/contexts/DemoContext";
-import {
-  Loader2, Leaf, MapPin, Trophy, Recycle, School, Globe,
-  Building2, Mail, Info, ExternalLink, FlaskConical
-} from "lucide-react";
+import { takeNextPath } from "@/lib/storage";
 
-const PARTNERS = [
-  {
-    category: "Waste Management",
-    desc: "Partner with us and be seen by thousands of island-wide users committed to a cleaner Mauritius.",
-  },
-  {
-    category: "Environmental NGO",
-    desc: "Align your brand with one of the most impactful grassroots clean-up movements in the Indian Ocean.",
-  },
-  {
-    category: "Tourism & Hospitality",
-    desc: "Show your guests that your business cares about the island they travelled to enjoy.",
-  },
+const STEPS = [
+  { icon: Camera, tint: "bg-secondary", title: "Snap it", text: "Found trash? Take a photo and drop a pin. Your first 5 reports in 24 hours earn 25 XP each." },
+  { icon: Sparkles, tint: "bg-primary", title: "Clean it", text: "Pick a spot, clean it and take an after photo. Three people confirm it and you get your XP." },
+  { icon: Gift, tint: "bg-accent", title: "Spend it", text: "XP doubles as points. Swap them for a coffee or a discount wherever local partners offer one." },
+];
+
+const FOR = [
+  { icon: UsersRound, title: "You and your friends", text: "Clean your street, beach or hiking trail, at home or on holiday. Start a team and climb the ranking of your city." },
+  { icon: School, title: "Schools", text: "Pupils join under the school's name, teachers approve them, and everyone sees what the school has earned together." },
+  { icon: Building2, title: "Cafes and shops", text: "Put a QR code on the counter, offer a reward and give people a reason to clean up around you." },
 ];
 
 export default function Home() {
   const { isAuthenticated, isLoading, login } = useAuth();
   const { isDemoMode, enterDemoMode } = useDemo();
   const [, setLocation] = useLocation();
+  const entering = isAuthenticated || isDemoMode;
 
   useEffect(() => {
-    if (!isLoading && (isAuthenticated || isDemoMode)) {
-      setLocation("/map");
-    }
-  }, [isLoading, isAuthenticated, isDemoMode, setLocation]);
+    if (!entering) return;
+    setLocation(isDemoMode ? "/map" : (takeNextPath() ?? "/map"), { replace: true });
+  }, [entering, isDemoMode, setLocation]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Loader2 className="w-12 h-12 text-primary animate-spin" />
-      </div>
-    );
-  }
-
-  if (isAuthenticated || isDemoMode) return null;
-
-  const handleTryDemo = () => {
-    enterDemoMode();
-    setLocation("/map");
-  };
+  if (isLoading || entering) return <Splash />;
 
   return (
-    <div className="min-h-screen relative flex flex-col overflow-x-hidden bg-foreground">
-      {/* Hero Background */}
-      <div className="absolute inset-0 z-0 h-screen">
-        <img
-          src={`${import.meta.env.BASE_URL}images/hero-bg.png`}
-          alt="Mauritius coastline"
-          className="w-full h-full object-cover opacity-80"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/30 to-background" />
-      </div>
-
-      {/* Hero */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6 text-center max-w-4xl mx-auto w-full min-h-screen">
-        <motion.div
-          initial={{ scale: 0.85, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="flex flex-col items-center"
+    <div className="min-h-[100dvh] bg-background overflow-x-hidden">
+      <section className="relative min-h-[100dvh] flex flex-col bg-emerald-950 text-white overflow-hidden">
+        <img src={`${import.meta.env.BASE_URL}images/hero-bg.webp`} alt="" className="absolute inset-0 w-full h-full object-cover object-[45%_50%]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-emerald-950 via-emerald-950/45 to-emerald-950/10" />
+        <div
+          className="relative flex-1 flex flex-col justify-end max-w-5xl w-full mx-auto px-6"
+          style={{ paddingTop: "calc(24px + env(safe-area-inset-top, 0px))", paddingBottom: "calc(24px + env(safe-area-inset-bottom, 0px))" }}
         >
-          <div className="w-32 h-32 md:w-40 md:h-40 bg-white p-2 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.5)] mb-8 transform rotate-3">
-            <img
-              src={`${import.meta.env.BASE_URL}images/logo.png`}
-              className="w-full h-full rounded-2xl object-cover"
-              alt="Clean Mauritius Logo"
-            />
-          </div>
-
-          <h1 className="text-5xl md:text-7xl font-display font-black text-white drop-shadow-2xl mb-6 tracking-tight">
-            Clean <span className="text-primary brightness-125">Mauritius</span>
-          </h1>
-
-          <p className="text-lg md:text-2xl text-white/90 font-medium mb-12 max-w-xl drop-shadow-lg leading-relaxed">
-            Turn trash pickup into an island-wide game. Report spots, clean them up, earn XP, and become a local legend.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 items-center">
-            <Button
-              onClick={login}
-              size="lg"
-              className="text-xl md:text-2xl px-12 py-6 rounded-3xl shadow-[0_0_40px_rgba(34,197,94,0.5)] hover:scale-105 animate-pulse-slow"
-            >
-              Play & Save The Island
-            </Button>
-
-            <Button
-              onClick={handleTryDemo}
-              size="lg"
-              variant="outline"
-              className="text-lg px-8 py-6 rounded-3xl bg-white/10 border-white/30 text-white hover:bg-white/20 backdrop-blur-sm gap-2"
-            >
-              <FlaskConical size={20} /> Try Demo First
-            </Button>
-          </div>
-
-          <p className="text-white/50 text-sm mt-4 max-w-xs">
-            Demo mode lets you explore everything with temporary session data — no account needed.
-          </p>
-
-          <Link href="/about">
-            <button className="flex items-center gap-2 text-white/60 hover:text-white/90 font-semibold transition-colors text-sm mt-8">
-              <Info size={15} /> Learn More
-            </button>
-          </Link>
-        </motion.div>
-      </div>
-
-      {/* How It Works */}
-      <div className="relative z-10 bg-background/98 backdrop-blur-xl border-t border-white/10 p-8 md:p-14">
-        <div className="max-w-5xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-display font-black text-center mb-10 text-foreground">
-            How It Works
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 rounded-2xl bg-primary/15 flex items-center justify-center text-primary shrink-0">
-                <MapPin size={32} />
-              </div>
-              <div className="text-left">
-                <h3 className="font-bold text-lg text-foreground">1. Spot & Report</h3>
-                <p className="text-sm text-muted-foreground mt-1">Found trash? Pin it on the map with a quick photo and GPS. Earn 25 XP instantly.</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 rounded-2xl bg-secondary/15 flex items-center justify-center text-secondary shrink-0">
-                <Leaf size={32} />
-              </div>
-              <div className="text-left">
-                <h3 className="font-bold text-lg text-foreground">2. Clean Up</h3>
-                <p className="text-sm text-muted-foreground mt-1">Go to any active pin, clean the area, and snap an "after" photo. The community verifies it.</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <div className="w-16 h-16 rounded-2xl bg-accent/20 flex items-center justify-center text-accent shrink-0">
-                <Trophy size={32} />
-              </div>
-              <div className="text-left">
-                <h3 className="font-bold text-lg text-foreground">3. Earn XP</h3>
-                <p className="text-sm text-muted-foreground mt-1">Level up, unlock achievement badges, and compete with schools and teams island-wide.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Who Is It For */}
-      <div className="relative z-10 bg-muted/30 py-14 px-6">
-        <div className="max-w-5xl mx-auto">
-          <h2 className="text-2xl md:text-3xl font-display font-black text-center mb-10 text-foreground">
-            Built for Everyone on the Island
-          </h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              { icon: <School size={28} />, title: "Schools & Students", desc: "Compete class vs class, earn badges, and make environmental education hands-on and fun." },
-              { icon: <Globe size={28} />, title: "Communities", desc: "Village groups and neighbourhood associations track their area and organise cleanup days together." },
-              { icon: <Recycle size={28} />, title: "Tourists & Visitors", desc: "Give back to the island you love. Scan a QR code at your hotel or beach and start helping in minutes." },
-            ].map((item) => (
-              <div key={item.title} className="bg-card rounded-2xl p-6 shadow-sm border border-border flex flex-col gap-3">
-                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary">{item.icon}</div>
-                <h3 className="font-bold text-lg">{item.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Sponsorship / Partners */}
-      <div id="partners" className="relative z-10 bg-background py-16 px-6 border-t border-border">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 bg-amber-50 text-amber-700 font-bold px-4 py-2 rounded-full text-sm uppercase tracking-widest mb-4 border border-amber-200">
-              <Building2 size={16} /> Partner with Us
-            </div>
-            <h2 className="text-2xl md:text-4xl font-display font-black text-foreground mb-4">
-              Support a Cleaner Mauritius
-            </h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto text-base leading-relaxed">
-              We are actively looking for sponsors and partners — waste management companies, environmental organisations, tourism businesses, hotels, and government bodies. Together we can scale this movement island-wide.
+          <motion.div initial={{ y: 20 }} animate={{ y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
+            <img src={`${import.meta.env.BASE_URL}images/logo-mark.webp`} alt="" className="w-20 h-20 md:w-28 md:h-28 rounded-3xl border-4 border-white shadow-xl rotate-3 mb-5" />
+            <h1 className="text-[clamp(3.4rem,17vw,8rem)] font-display font-black leading-[0.9]">
+              Island<br /><span className="text-green-400">Cleaner</span>
+            </h1>
+            <p className="text-lg md:text-2xl text-white/90 font-medium mt-4 mb-6 max-w-xl leading-snug">
+              Pick up litter, earn points and swap them for coffee. On any island, on any coast, in any city.
             </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6 mb-10">
-            {PARTNERS.map((p, i) => (
-              <div
-                key={i}
-                className="border-2 border-dashed border-border rounded-2xl p-6 flex flex-col items-center text-center gap-3 hover:border-primary/40 hover:bg-primary/3 transition-all"
-              >
-                <div className="w-20 h-20 bg-muted rounded-xl flex items-center justify-center text-muted-foreground text-xs font-bold uppercase tracking-wider">
-                  Your Logo
-                </div>
-                <div className="text-xs font-bold text-primary uppercase tracking-wider">{p.category}</div>
-                <p className="text-sm text-muted-foreground leading-relaxed">{p.desc}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="bg-gradient-to-br from-primary/8 to-green-50 border border-primary/20 rounded-3xl p-8 md:p-10 flex flex-col md:flex-row items-center gap-6 md:gap-10">
-            <div className="flex-1">
-              <h3 className="text-xl md:text-2xl font-display font-black mb-3">Interested in Partnering?</h3>
-              <p className="text-muted-foreground leading-relaxed text-sm md:text-base">
-                Partners receive brand visibility on the app and QR posters, a dedicated organisation profile, impact reports showing spots cleaned in your name, and the ability to sponsor XP rewards for specific cleanup challenges.
-              </p>
+            <div className="flex flex-col sm:flex-row gap-2.5 sm:max-w-lg">
+              <Button onClick={login} size="lg" className="sm:flex-1" data-testid="button-sign-up">Join free</Button>
+              <Button onClick={() => { enterDemoMode(); setLocation("/map"); }} size="lg" variant="outline" data-testid="button-try-demo" className="sm:flex-1 bg-white/15 border-white/35 text-white hover:bg-white/25">
+                Try it first
+              </Button>
             </div>
-            <a
-              href="mailto:hello@cleanmauritius.mu"
-              className="shrink-0 flex items-center gap-2 bg-primary text-primary-foreground font-bold px-6 py-3 rounded-2xl hover:opacity-90 transition-opacity shadow-lg shadow-primary/25"
-            >
-              <Mail size={18} /> Contact Us
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="relative z-10 bg-foreground text-white/60 py-8 px-6 text-center text-sm">
-        <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="font-semibold text-white/80">Clean Mauritius — Turn action into impact.</p>
-          <div className="flex items-center gap-6">
-            <Link href="/about" className="hover:text-white transition-colors flex items-center gap-1">
-              <Info size={14} /> About
-            </Link>
-            <a href="mailto:hello@cleanmauritius.mu" className="hover:text-white transition-colors flex items-center gap-1">
-              <Mail size={14} /> Contact
-            </a>
-            <button onClick={login} className="hover:text-white transition-colors flex items-center gap-1">
-              <ExternalLink size={14} /> Sign In
+            <button onClick={login} data-testid="button-sign-in" className="min-h-11 mt-1.5 text-white/85 text-sm">
+              Already playing? <span className="font-bold underline">Sign in</span>
             </button>
-          </div>
+          </motion.div>
         </div>
-      </div>
+      </section>
+
+      <section className="max-w-5xl mx-auto px-6 py-14 md:py-20">
+        <h2 className="text-3xl md:text-5xl font-display font-black mb-8 max-w-[16ch] leading-[1.05]">From trash to coffee in three steps</h2>
+        <ol className="relative space-y-8 md:space-y-0 md:grid md:grid-cols-3 md:gap-8">
+          <span aria-hidden className="absolute left-7 top-4 bottom-20 border-l-[3px] border-dashed border-border md:left-4 md:right-1/3 md:top-7 md:bottom-auto md:border-l-0 md:border-t-[3px]" />
+          {STEPS.map((s) => (
+            <li key={s.title} className="relative flex md:block gap-5">
+              <span className={`w-14 h-14 rounded-2xl ${s.tint} text-white flex items-center justify-center shrink-0 ring-8 ring-background`}><s.icon size={26} /></span>
+              <div className="md:mt-5"><h3 className="text-xl font-extrabold">{s.title}</h3><p className="text-muted-foreground mt-1 leading-relaxed">{s.text}</p></div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="bg-secondary/10">
+        <div className="max-w-5xl mx-auto px-6 py-14 md:py-20 md:grid md:grid-cols-[1fr_1.5fr] md:gap-14">
+          <h2 className="text-3xl md:text-4xl font-display font-black mb-6 leading-tight">Anyone with a phone and a bag</h2>
+          <ul className="divide-y divide-sky-200">
+            {FOR.map((f) => (
+              <li key={f.title} className="py-5 first:pt-0 flex gap-4">
+                <f.icon size={26} className="text-sky-700 shrink-0 mt-0.5" />
+                <div><h3 className="text-lg font-extrabold">{f.title}</h3><p className="text-muted-foreground mt-1 leading-relaxed">{f.text}</p></div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 py-14">
+        <div className="rounded-[2rem] bg-emerald-950 text-white p-6 md:p-12">
+          <Leaf size={34} className="text-green-400 mb-4" />
+          <h2 className="text-3xl md:text-4xl font-display font-black leading-tight max-w-[18ch]">Do you collect, recycle or protect?</h2>
+          <p className="text-white/80 mt-3 mb-6 max-w-[55ch] leading-relaxed">
+            Trash collectors, recyclers, environmental groups, schools and local government can see open spots and register an organisation. Cafes and shops are welcome too.
+          </p>
+          <Link href="/environment" data-testid="link-environment" className={buttonClass("primary", "md", "w-full sm:w-auto")}>See how it works for you</Link>
+        </div>
+      </section>
+
+      <footer className="border-t border-border px-6 pt-5 text-sm" style={{ paddingBottom: "calc(20px + env(safe-area-inset-bottom, 0px))" }}>
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-x-6">
+          <p className="font-display font-extrabold text-green-700">Island Cleaner</p>
+          <nav className="flex gap-5 font-bold text-muted-foreground">
+            <Link href="/about" className="min-h-11 flex items-center">About</Link>
+            <Link href="/environment" className="min-h-11 flex items-center">Organisations</Link>
+            <button onClick={login} className="min-h-11">Sign in</button>
+          </nav>
+        </div>
+      </footer>
     </div>
   );
 }

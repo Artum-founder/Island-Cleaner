@@ -1,7 +1,8 @@
 import React from "react";
+import { Flame, Leaf, Sparkles, Zap } from "lucide-react";
 import { getImageUrl } from "@/lib/utils";
 
-const HASHTAGS = "#CleanMauritius #LeaveItBetter";
+const HASHTAGS = "#IslandCleaner #LeaveItBetter";
 
 interface Props {
   displayName: string;
@@ -33,7 +34,7 @@ export const ProfileShareCard = React.forwardRef<HTMLDivElement, Props>(
         style={{
           width: 400,
           height: 400,
-          fontFamily: "'Helvetica Neue', Helvetica, Arial, sans-serif",
+          fontFamily: "'Outfit', 'DM Sans', sans-serif",
           background: `linear-gradient(155deg, #071a0e 0%, #0f2a17 50%, #0a1f12 100%)`,
           borderRadius: 20,
           overflow: "hidden",
@@ -153,9 +154,9 @@ export const ProfileShareCard = React.forwardRef<HTMLDivElement, Props>(
           {/* Stats grid */}
           <div style={{ display: "flex", gap: 10, width: "100%" }}>
             {[
-              { label: "XP", value: xp.toLocaleString(), icon: "⚡" },
-              { label: "Cleanups", value: String(totalCleanups), icon: "🧹" },
-              { label: "Day Streak", value: String(streakDays), icon: "🔥" },
+              { label: "XP", value: xp.toLocaleString(), icon: <Zap size={18} color="#fbbf24" /> },
+              { label: "Cleanups", value: String(totalCleanups), icon: <Sparkles size={18} color="#4ade80" /> },
+              { label: "Day Streak", value: String(streakDays), icon: <Flame size={18} color="#fb923c" /> },
             ].map(({ label, value, icon }) => (
               <div
                 key={label}
@@ -168,7 +169,7 @@ export const ProfileShareCard = React.forwardRef<HTMLDivElement, Props>(
                   textAlign: "center",
                 }}
               >
-                <p style={{ fontSize: 18, margin: "0 0 2px" }}>{icon}</p>
+                <div style={{ display: "flex", justifyContent: "center", margin: "0 0 4px" }}>{icon}</div>
                 <p style={{ color: "#fff", fontSize: 18, fontWeight: 900, margin: 0 }}>{value}</p>
                 <p style={{ color: "#6b7280", fontSize: 10, fontWeight: 700, margin: "2px 0 0", letterSpacing: "0.08em", textTransform: "uppercase" }}>
                   {label}
@@ -202,9 +203,9 @@ export const ProfileShareCard = React.forwardRef<HTMLDivElement, Props>(
                 fontSize: 12,
               }}
             >
-              🌿
+              <Leaf size={14} color="#fff" />
             </div>
-            <span style={{ color: "#4ade80", fontSize: 12, fontWeight: 800 }}>Clean Mauritius</span>
+            <span style={{ color: "#4ade80", fontSize: 12, fontWeight: 800 }}>Island Cleaner</span>
           </div>
           <span style={{ color: "#4b5563", fontSize: 10, fontWeight: 600 }}>{HASHTAGS}</span>
         </div>

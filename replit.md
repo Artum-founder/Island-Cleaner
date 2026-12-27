@@ -1,8 +1,8 @@
-# Clean Mauritius — Gamified Trash Cleanup App
+# Island Cleaner — Gamified Trash Cleanup App
 
 ## Overview
 
-A gamified mobile-first PWA for tracking and cleaning trash across Mauritius island. Users report trash spots with photos and GPS, clean them up, earn XP and badges, and compete on leaderboards. Includes full demo mode (no account needed) and is designed for government presentation and QR poster campaigns.
+A gamified mobile-first PWA for tracking and cleaning trash worldwide (born in Mauritius; folder names still say clean-mauritius). Users report trash spots with photos and GPS, clean them up, earn XP and badges, and compete on leaderboards. Includes full demo mode (no account needed) and is designed for government presentation and QR poster campaigns.
 
 ## Stack
 
@@ -80,6 +80,15 @@ scripts/                # Utility scripts
 - Teams/schools with group leaderboards
 - Join / leave teams
 - My Team tab shows "You are not on a team yet" if no team
+
+## Organisations & Rewards
+- Organisations (`partners`) apply at /partner and stay `pending` until a platform admin approves them at /admin
+- Platform admins = users whose sign-in email is in the `ADMIN_EMAILS` env var
+- Referral QR opens /join/:code; referral counts only at first sign-up. Membership needs the org admin's approval
+- Points balance = `xp - users.points_spent`; XP itself never drops when redeeming
+- Anti-farming: 5 rewarded reports per 24h, uploaded photo required and single-use, one pending cleanup per spot
+- City search proxies OpenStreetMap Nominatim: search on submit only (their policy forbids autocomplete)
+- `lib/api-spec/openapi.yaml` is the only source for generated clients; never hand-edit generated files
 
 ## Database Schema
 

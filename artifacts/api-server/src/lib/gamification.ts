@@ -59,15 +59,13 @@ export async function updateStreak(userId: string): Promise<void> {
     .where(eq(usersTable.id, userId));
 }
 
+/** Atomic so concurrent awards never overwrite each other. Negative amounts reverse an award. */
 export async function awardXP(userId: string, amount: number, reason: string): Promise<void> {
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
-  if (!user) return;
-  const newXp = user.xp + amount;
-  const newLevel = levelFromXp(newXp);
+  const newXp = sql`GREATEST(${usersTable.xp} + ${amount}, 0)`;
   await db.update(usersTable)
-    .set({ xp: newXp, level: newLevel })
+    .set({ xp: newXp, level: sql`FLOOR(1 + SQRT((${newXp}) / 100.0))::int` })
     .where(eq(usersTable.id, userId));
-  logger.info({ userId, amount, reason, newXp, newLevel }, "XP awarded");
+  logger.info({ userId, amount, reason }, "XP awarded");
 }
 
 export async function checkAchievements(userId: string): Promise<void> {

@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Clean Mauritius"
+title = "Island Cleaner"
 version = "1.0.0"
 id = "artifacts/clean-mauritius"
 router = "path"

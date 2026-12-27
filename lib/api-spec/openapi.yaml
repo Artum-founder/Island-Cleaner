@@ -2,11 +2,16 @@ openapi: 3.1.0
 info:
   title: Api
   version: 0.1.0
-  description: Clean Mauritius API specification
+  description: Island Cleaner API specification
 servers:
   - url: /api
     description: Base API path
 tags:
+  - name: Geo
+  - name: Partners
+  - name: Rewards
+  - name: Admin
+  - name: Stats
   - name: health
     description: Health operations
   - name: Auth
@@ -371,7 +376,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ReportTrashSpotBody'
+              $ref: '#/components/schemas/ReportTrashSpotInput'
       responses:
         '201':
           description: Trash spot created
@@ -415,6 +420,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+    delete:
+      tags: [TrashSpots]
+      operationId: deleteTrashSpot
+      summary: Delete your own report
+      parameters:
+        - name: spotId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutSuccess'
   /trash-spots/{spotId}/vote:
     post:
       tags: [TrashSpots]
@@ -456,7 +478,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/SubmitCleanupBody'
+              $ref: '#/components/schemas/SubmitCleanupInput'
       responses:
         '201':
           description: Cleanup submitted
@@ -518,7 +540,17 @@ paths:
           required: false
           schema:
             type: string
-            enum: [global, team]
+            enum: [global, country, city, team]
+        - name: countryCode
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: city
+          in: query
+          required: false
+          schema:
+            type: string
         - name: teamId
           in: query
           required: false
@@ -562,7 +594,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CreateTeamBody'
+              $ref: '#/components/schemas/CreateTeamInput'
       responses:
         '201':
           description: Team created
@@ -624,6 +656,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+
+  "/users/me/onboarding": {"post": {"operationId": "completeOnboarding", "tags": ["Users"], "summary": "Finish sign-up", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UserProfile"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/OnboardingInput"}}}}}}
+  "/geo/cities": {"get": {"operationId": "searchCities", "tags": ["Geo"], "summary": "Find a city in a country", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/CityResult"}}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "countryCode", "in": "query", "required": true, "schema": {"type": "string"}}, {"name": "q", "in": "query", "required": true, "schema": {"type": "string"}}]}}
+  "/partners": {"get": {"operationId": "listPartners", "tags": ["Partners"], "summary": "Approved organisations", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Partner"}}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "countryCode", "in": "query", "required": false, "schema": {"type": "string"}}]}, "post": {"operationId": "createPartner", "tags": ["Partners"], "summary": "Request an organisation admin account", "responses": {"201": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Partner"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreatePartnerInput"}}}}}}
+  "/partners/mine": {"get": {"operationId": "listMyPartners", "tags": ["Partners"], "summary": "Organisations I administer", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/PartnerDashboard"}}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}}}
+  "/partners/code/{code}": {"get": {"operationId": "getPartnerByCode", "tags": ["Partners"], "summary": "Look up a referral code", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Partner"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "code", "in": "path", "required": true, "schema": {"type": "string"}}]}}
+  "/partners/{partnerId}/join": {"post": {"operationId": "requestMembership", "tags": ["Partners"], "summary": "Ask to join an organisation", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LogoutSuccess"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "partnerId", "in": "path", "required": true, "schema": {"type": "integer"}}]}}
+  "/partners/{partnerId}/members/{userId}": {"post": {"operationId": "reviewMember", "tags": ["Partners"], "summary": "Approve or decline a member", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/LogoutSuccess"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "partnerId", "in": "path", "required": true, "schema": {"type": "integer"}}, {"name": "userId", "in": "path", "required": true, "schema": {"type": "string"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReviewMemberInput"}}}}}}
+  "/partners/{partnerId}/rewards": {"post": {"operationId": "createReward", "tags": ["Rewards"], "summary": "Add a reward", "responses": {"201": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Reward"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "partnerId", "in": "path", "required": true, "schema": {"type": "integer"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/CreateRewardInput"}}}}}}
+  "/partners/{partnerId}/redeem": {"post": {"operationId": "confirmRedemption", "tags": ["Rewards"], "summary": "Mark a customer's code as used", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Redemption"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "partnerId", "in": "path", "required": true, "schema": {"type": "integer"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/RedeemCodeInput"}}}}}}
+  "/rewards": {"get": {"operationId": "listRewards", "tags": ["Rewards"], "summary": "Available rewards", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Reward"}}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "countryCode", "in": "query", "required": false, "schema": {"type": "string"}}]}}
+  "/rewards/{rewardId}": {"patch": {"operationId": "updateReward", "tags": ["Rewards"], "summary": "Enable or disable a reward", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Reward"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "rewardId", "in": "path", "required": true, "schema": {"type": "integer"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/UpdateRewardInput"}}}}}}
+  "/rewards/{rewardId}/redeem": {"post": {"operationId": "redeemReward", "tags": ["Rewards"], "summary": "Spend points on a reward", "responses": {"201": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Redemption"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "rewardId", "in": "path", "required": true, "schema": {"type": "integer"}}]}}
+  "/redemptions/mine": {"get": {"operationId": "listMyRedemptions", "tags": ["Rewards"], "summary": "My reward codes", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/Redemption"}}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}}}
+  "/admin/partners": {"get": {"operationId": "adminListPartners", "tags": ["Admin"], "summary": "All organisation requests", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/AdminPartner"}}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}}}
+  "/admin/partners/{partnerId}/review": {"post": {"operationId": "reviewPartner", "tags": ["Admin"], "summary": "Approve or reject", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Partner"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}, "parameters": [{"name": "partnerId", "in": "path", "required": true, "schema": {"type": "integer"}}], "requestBody": {"required": true, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ReviewPartnerInput"}}}}}}
+  "/stats/impact": {"get": {"operationId": "getImpactStats", "tags": ["Stats"], "summary": "Global impact numbers", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ImpactStats"}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}}}
+  "/cleanups/pending": {"get": {"operationId": "listPendingCleanups", "tags": ["Cleanups"], "summary": "Cleanups awaiting verification", "responses": {"200": {"description": "OK", "content": {"application/json": {"schema": {"type": "array", "items": {"$ref": "#/components/schemas/PendingCleanup"}}}}}, "400": {"description": "Error", "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorEnvelope"}}}}}}}
 
 components:
   parameters:
@@ -767,6 +817,29 @@ components:
         createdAt:
           type: string
           format: date-time
+        homeLat:
+          type: [number, 'null']
+        homeLng:
+          type: [number, 'null']
+        onboarded:
+          type: boolean
+        countryCode:
+          type: [string, 'null']
+        city:
+          type: [string, 'null']
+        cityLat:
+          type: [number, 'null']
+        cityLng:
+          type: [number, 'null']
+        points:
+          type: integer
+          description: Spendable reward points
+        isAdmin:
+          type: boolean
+        membershipName:
+          type: [string, 'null']
+        membershipStatus:
+          type: [string, 'null']
     UpdateProfileBody:
       type: object
       properties:
@@ -774,6 +847,22 @@ components:
           type: string
         displayName:
           type: string
+          minLength: 1
+          maxLength: 40
+        profileImageUrl:
+          type: [string, 'null']
+        homeLat:
+          type: [number, 'null']
+        homeLng:
+          type: [number, 'null']
+        countryCode:
+          type: string
+        city:
+          type: string
+        cityLat:
+          type: number
+        cityLng:
+          type: number
     Achievement:
       type: object
       required: [id, key, name, description, iconEmoji, earnedAt]
@@ -858,7 +947,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CleanupReport'
-    ReportTrashSpotBody:
+    ReportTrashSpotInput:
       type: object
       required: [latitude, longitude, severity, imageObjectPath]
       properties:
@@ -904,7 +993,7 @@ components:
         createdAt:
           type: string
           format: date-time
-    SubmitCleanupBody:
+    SubmitCleanupInput:
       type: object
       required: [spotId, imageObjectPath]
       properties:
@@ -953,7 +1042,7 @@ components:
         createdAt:
           type: string
           format: date-time
-    CreateTeamBody:
+    CreateTeamInput:
       type: object
       required: [name]
       properties:
@@ -961,3 +1050,19 @@ components:
           type: string
         description:
           type: string
+    "Partner": {"type": "object", "properties": {"id": {"type": "integer"}, "name": {"type": "string"}, "type": {"type": "string", "enum": ["cafe", "business", "school", "environment_org", "waste_collector", "recycler", "government", "other"]}, "description": {"type": ["string", "null"]}, "countryCode": {"type": "string"}, "city": {"type": "string"}, "address": {"type": ["string", "null"]}, "latitude": {"type": ["number", "null"]}, "longitude": {"type": ["number", "null"]}, "website": {"type": "string"}, "status": {"type": "string", "enum": ["pending", "approved", "rejected"]}, "referralCode": {"type": "string"}, "createdAt": {"type": "string", "format": "date-time"}}, "required": ["id", "name", "type", "description", "countryCode", "city", "address", "latitude", "longitude", "website", "status", "referralCode", "createdAt"]}
+    "AdminPartner": {"type": "object", "properties": {"partner": {"$ref": "#/components/schemas/Partner"}, "contactEmail": {"type": "string"}, "ownerName": {"type": ["string", "null"]}}, "required": ["partner", "contactEmail", "ownerName"]}
+    "CreatePartnerInput": {"type": "object", "properties": {"name": {"type": "string", "minLength": 2, "maxLength": 100}, "type": {"type": "string", "enum": ["cafe", "business", "school", "environment_org", "waste_collector", "recycler", "government", "other"]}, "description": {"type": "string", "maxLength": 600}, "countryCode": {"type": "string", "minLength": 2, "maxLength": 2}, "city": {"type": "string", "minLength": 1, "maxLength": 100}, "address": {"type": "string", "maxLength": 200}, "latitude": {"type": "number"}, "longitude": {"type": "number"}, "website": {"type": "string", "minLength": 4, "maxLength": 300}, "contactEmail": {"type": "string", "minLength": 5, "maxLength": 200}}, "required": ["name", "type", "countryCode", "city", "website", "contactEmail"]}
+    "Reward": {"type": "object", "properties": {"id": {"type": "integer"}, "partnerId": {"type": "integer"}, "partnerName": {"type": "string"}, "countryCode": {"type": "string"}, "city": {"type": "string"}, "title": {"type": "string"}, "description": {"type": ["string", "null"]}, "pointsCost": {"type": "integer"}, "active": {"type": "boolean"}}, "required": ["id", "partnerId", "partnerName", "countryCode", "city", "title", "description", "pointsCost", "active"]}
+    "CreateRewardInput": {"type": "object", "properties": {"title": {"type": "string", "minLength": 2, "maxLength": 100}, "description": {"type": "string", "maxLength": 300}, "pointsCost": {"type": "integer", "minimum": 10, "maximum": 100000}}, "required": ["title", "pointsCost"]}
+    "UpdateRewardInput": {"type": "object", "properties": {"active": {"type": "boolean"}}, "required": ["active"]}
+    "Redemption": {"type": "object", "properties": {"id": {"type": "integer"}, "code": {"type": "string"}, "status": {"type": "string", "enum": ["issued", "used"]}, "pointsCost": {"type": "integer"}, "rewardTitle": {"type": "string"}, "partnerName": {"type": "string"}, "createdAt": {"type": "string", "format": "date-time"}, "usedAt": {"type": ["string", "null"], "format": "date-time"}}, "required": ["id", "code", "status", "pointsCost", "rewardTitle", "partnerName", "createdAt", "usedAt"]}
+    "RedeemCodeInput": {"type": "object", "properties": {"code": {"type": "string", "minLength": 4, "maxLength": 12}}, "required": ["code"]}
+    "MemberRequest": {"type": "object", "properties": {"userId": {"type": "string"}, "displayName": {"type": "string"}, "profileImageUrl": {"type": ["string", "null"]}}, "required": ["userId", "displayName", "profileImageUrl"]}
+    "ReviewMemberInput": {"type": "object", "properties": {"approve": {"type": "boolean"}}, "required": ["approve"]}
+    "ReviewPartnerInput": {"type": "object", "properties": {"status": {"type": "string", "enum": ["approved", "rejected"]}}, "required": ["status"]}
+    "PartnerDashboard": {"type": "object", "properties": {"partner": {"$ref": "#/components/schemas/Partner"}, "referredCount": {"type": "integer"}, "memberCount": {"type": "integer"}, "communityPoints": {"type": "integer"}, "redemptionsUsed": {"type": "integer"}, "rewards": {"type": "array", "items": {"$ref": "#/components/schemas/Reward"}}, "pendingMembers": {"type": "array", "items": {"$ref": "#/components/schemas/MemberRequest"}}}, "required": ["partner", "referredCount", "memberCount", "communityPoints", "redemptionsUsed", "rewards", "pendingMembers"]}
+    "CityResult": {"type": "object", "properties": {"name": {"type": "string"}, "label": {"type": "string"}, "latitude": {"type": "number"}, "longitude": {"type": "number"}}, "required": ["name", "label", "latitude", "longitude"]}
+    "OnboardingInput": {"type": "object", "properties": {"displayName": {"type": "string", "minLength": 2, "maxLength": 40}, "countryCode": {"type": "string", "minLength": 2, "maxLength": 2}, "city": {"type": "string", "minLength": 1, "maxLength": 100}, "cityLat": {"type": "number"}, "cityLng": {"type": "number"}, "referralCode": {"type": "string", "maxLength": 20}, "joinPartnerId": {"type": "integer"}}, "required": ["displayName", "countryCode", "city", "cityLat", "cityLng"]}
+    "ImpactStats": {"type": "object", "properties": {"players": {"type": "integer"}, "openSpots": {"type": "integer"}, "cleanedSpots": {"type": "integer"}, "verifiedCleanups": {"type": "integer"}, "partners": {"type": "integer"}, "countries": {"type": "integer"}}, "required": ["players", "openSpots", "cleanedSpots", "verifiedCleanups", "partners", "countries"]}
+    "PendingCleanup": {"type": "object", "properties": {"id": {"type": "integer"}, "spotId": {"type": "integer"}, "imageAfterUrl": {"type": "string"}, "imageBeforeUrl": {"type": "string"}, "verificationCount": {"type": "integer"}, "verified": {"type": "boolean"}, "isFirstCleaner": {"type": "boolean"}, "userId": {"type": "string"}, "xpAwarded": {"type": "integer"}, "createdAt": {"type": "string", "format": "date-time"}, "title": {"type": ["string", "null"]}, "severity": {"type": "string"}, "latitude": {"type": "number"}, "longitude": {"type": "number"}, "xpReward": {"type": "integer"}, "cleanerDisplayName": {"type": ["string", "null"]}, "cleanerUsername": {"type": ["string", "null"]}, "cleanerProfileImageUrl": {"type": ["string", "null"]}, "hasVoted": {"type": "boolean"}}, "required": ["id", "spotId", "imageAfterUrl", "imageBeforeUrl", "verificationCount", "verified", "isFirstCleaner", "userId", "xpAwarded", "createdAt", "title", "severity", "latitude", "longitude", "xpReward", "cleanerDisplayName", "cleanerUsername", "cleanerProfileImageUrl", "hasVoted"]}

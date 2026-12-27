@@ -1,4 +1,5 @@
 import * as oidc from "openid-client";
+import { sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   GetCurrentAuthUserResponse,
@@ -73,7 +74,8 @@ async function upsertUser(claims: Record<string, unknown>) {
       target: usersTable.id,
       set: {
         email: userData.email,
-        profileImageUrl: userData.profileImageUrl,
+        // keep a photo the user uploaded themselves
+        profileImageUrl: sql`CASE WHEN ${usersTable.profileImageUrl} LIKE '/objects/%' THEN ${usersTable.profileImageUrl} ELSE ${userData.profileImageUrl} END`,
       },
     })
     .returning();

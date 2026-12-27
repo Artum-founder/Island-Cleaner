@@ -38,7 +38,11 @@ router.post("/teams", async (req, res): Promise<void> => {
     name: parsed.data.name,
     description: parsed.data.description,
     createdBy: req.user.id,
-  }).returning();
+  }).onConflictDoNothing().returning();
+  if (!team) {
+    res.status(409).json({ error: "A team with this name already exists" });
+    return;
+  }
 
   await db.update(usersTable).set({ teamId: team.id }).where(eq(usersTable.id, req.user.id));
 

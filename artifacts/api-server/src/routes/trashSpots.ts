@@ -12,6 +12,10 @@ import {
   DeleteTrashSpotParams,
 } from "@workspace/api-zod";
 import { awardXP, checkAchievements, updateStreak } from "../lib/gamification";
+import { uploadedImageExists } from "../lib/images";
+
+const REPORT_XP = 25;
+const REWARDED_REPORTS_PER_DAY = 5;
 
 const router: IRouter = Router();
 
@@ -67,6 +71,20 @@ router.post("/trash-spots", async (req, res): Promise<void> => {
   }
   const { latitude, longitude, severity, imageObjectPath, title, description } = parsed.data;
   const imageUrl = `/api/storage${imageObjectPath}`;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180 || !(await uploadedImageExists(imageObjectPath))) {
+    res.status(400).json({ error: "A valid location and photo are required" });
+    return;
+  }
+  const [reused] = await db.select({ id: trashSpotsTable.id }).from(trashSpotsTable).where(eq(trashSpotsTable.imageBeforeUrl, imageUrl));
+  if (reused) {
+    res.status(400).json({ error: "This photo was already used for a report" });
+    return;
+  }
+  const [recent] = await db.select({ n: sql<number>`count(*)::int` }).from(trashSpotsTable).where(and(
+    eq(trashSpotsTable.reportedBy, req.user.id),
+    gte(trashSpotsTable.createdAt, new Date(Date.now() - 86_400_000)),
+  ));
+  const reportXp = recent.n < REWARDED_REPORTS_PER_DAY ? REPORT_XP : 0;
   const xpReward = xpForSeverity(severity);
 
   const [spot] = await db.insert(trashSpotsTable).values({
@@ -80,13 +98,14 @@ router.post("/trash-spots", async (req, res): Promise<void> => {
     xpReward,
     reportedBy: req.user.id,
     confirmCount: 0,
+    reportXp,
   }).returning();
 
   await db.update(usersTable)
     .set({ totalReports: sql`${usersTable.totalReports} + 1` })
     .where(eq(usersTable.id, req.user.id));
 
-  await awardXP(req.user.id, 25, "reporting trash");
+  if (reportXp) await awardXP(req.user.id, reportXp, "reporting trash");
   await updateStreak(req.user.id);
   await checkAchievements(req.user.id);
 
@@ -136,6 +155,16 @@ router.post("/trash-spots/:spotId/vote", async (req, res): Promise<void> => {
   const { spotId } = paramsResult.data;
   const { vote } = parsed.data;
 
+  const [target] = await db.select().from(trashSpotsTable).where(eq(trashSpotsTable.id, spotId));
+  if (!target) {
+    res.status(404).json({ error: "Trash spot not found" });
+    return;
+  }
+  if (target.reportedBy === req.user.id) {
+    res.status(400).json({ error: "You cannot vote on your own report" });
+    return;
+  }
+
   // Prevent duplicate votes
   try {
     await db.insert(trashSpotVotesTable).values({ spotId, userId: req.user.id, vote });
@@ -178,6 +207,11 @@ router.delete("/trash-spots/:spotId", async (req, res): Promise<void> => {
     return;
   }
 
+  if (spot.status !== "active") {
+    res.status(400).json({ error: "This spot has a cleanup on it and can no longer be deleted" });
+    return;
+  }
+
   // Cascade delete: votes on cleanups → cleanups → spot votes → spot
   const cleanups = await db.select({ id: cleanupReportsTable.id })
     .from(cleanupReportsTable)
@@ -194,6 +228,8 @@ router.delete("/trash-spots/:spotId", async (req, res): Promise<void> => {
   await db.update(usersTable)
     .set({ totalReports: sql`GREATEST(${usersTable.totalReports} - 1, 0)` })
     .where(eq(usersTable.id, spot.reportedBy));
+
+  if (spot.reportXp) await awardXP(spot.reportedBy, -spot.reportXp, "report deleted");
 
   res.json({ success: true });
 });

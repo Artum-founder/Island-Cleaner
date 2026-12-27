@@ -162,7 +162,7 @@ function buildErrorMessage(response: Response, data: unknown): string {
 
   if (title && detail) return `${prefix}: ${title} — ${detail}`;
   if (detail) return `${prefix}: ${detail}`;
-  if (message) return `${prefix}: ${message}`;
+  if (message) return message; // server messages are written for the user
   if (title) return `${prefix}: ${title}`;
 
   return prefix;
