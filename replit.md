@@ -54,6 +54,8 @@ scripts/                # Utility scripts
 - `isFirstCleaner` column on cleanup_reports for 2× XP tracking
 
 ### Map
+- The map and pin details are public without an account; acting on a pin asks people to join
+- `components/Guide.tsx` holds the how-it-works and public/private guide (first sign-in, and Profile). Update it when what is visible to whom changes
 - Interactive Leaflet map centered on Mauritius (−20.25, 57.55)
 - Color-coded pins: red (high), amber (medium), green (low/cleaned)
 - Demo spots shown with dashed markers

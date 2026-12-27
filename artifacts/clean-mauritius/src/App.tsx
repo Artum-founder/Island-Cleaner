@@ -78,6 +78,15 @@ function OpenRoute({ children }: { children: ReactNode }) {
   return <PublicFrame>{children}</PublicFrame>;
 }
 
+/** Anyone can look at the map; signed-in people get the full app around it. */
+function MapRoute() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const { isDemoMode } = useDemo();
+  if (isDemoMode || isAuthenticated) return <ProtectedRoute><MapPage /></ProtectedRoute>;
+  if (isLoading) return <Splash />;
+  return <PublicFrame><MapPage /></PublicFrame>;
+}
+
 function Router() {
   // Remount on a demo location change so maps and forms start in the new place.
   const { place } = useDemo();
@@ -89,7 +98,7 @@ function Router() {
       <Route path="/welcome"><WelcomeRoute /></Route>
       <Route path="/about"><OpenRoute><AboutPage /></OpenRoute></Route>
       <Route path="/environment"><OpenRoute><EnvironmentPage /></OpenRoute></Route>
-      <Route path="/map"><ProtectedRoute><MapPage /></ProtectedRoute></Route>
+      <Route path="/map"><MapRoute /></Route>
       <Route path="/report"><ProtectedRoute><ReportPage /></ProtectedRoute></Route>
       <Route path="/cleanup/:spotId">
         {(params) => (

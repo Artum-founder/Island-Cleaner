@@ -7,6 +7,8 @@ import {
   useGetTrashSpot, useDeleteTrashSpot, useVoteOnSpot, type TrashSpot,
 } from "@workspace/api-client-react";
 import { toast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
+import { setNextPath } from "@/lib/storage";
 import { buttonClass } from "@/components/ui/Button";
 import { getImageUrl } from "@/lib/utils";
 
@@ -54,6 +56,7 @@ function SpotContent({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
   const queryClient = useQueryClient();
+  const { login } = useAuth();
   const { mutate: vote, isPending: isVoting, isSuccess: hasVoted } = useVoteOnSpot({
     mutation: {
       onSuccess: () => {
@@ -262,6 +265,10 @@ function SpotContent({
           <div className="w-full py-3 bg-emerald-50 text-emerald-700 text-center font-bold text-sm rounded-xl border border-emerald-200 flex items-center justify-center gap-2">
             <CheckCircle size={16} /> Already cleaned
           </div>
+        ) : !currentUserId ? (
+          <button onClick={() => { setNextPath(isActive ? `/cleanup/${spotId}` : "/verify"); login(); }} data-testid="button-join-to-help" className={buttonClass("primary", "md", "w-full")}>
+            {isActive ? "Join free to clean this up" : "Join free to confirm this cleanup"}
+          </button>
         ) : isActive ? (
           <Link href={`/cleanup/${spotId}`} onClick={onClose} data-testid="link-clean-spot" className={buttonClass("primary", "md", "w-full")}>
             Clean this up (+{spot.xpReward} XP)

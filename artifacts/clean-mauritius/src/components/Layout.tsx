@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useDemo } from "@/contexts/DemoContext";
 import { useMyProfile } from "@/hooks/use-my-profile";
 import { DemoBanner } from "@/components/DemoBanner";
+import { WelcomeGuide } from "@/components/Guide";
 import { motion } from "framer-motion";
 
 function useIsActive(href: string) {
@@ -91,6 +92,8 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
         )}
       </nav>
+
+      <WelcomeGuide />
 
       <div className="flex-1 flex flex-col overflow-hidden min-h-0 min-w-0">
         <DemoBanner />

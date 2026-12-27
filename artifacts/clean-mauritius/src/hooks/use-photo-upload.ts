@@ -13,7 +13,6 @@ async function downscale(file: File, maxSide: number): Promise<File> {
     img.src = url;
     await img.decode();
     const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-    if (scale === 1 && file.type === "image/jpeg" && file.size < 600_000) return file;
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(img.naturalWidth * scale);
     canvas.height = Math.round(img.naturalHeight * scale);

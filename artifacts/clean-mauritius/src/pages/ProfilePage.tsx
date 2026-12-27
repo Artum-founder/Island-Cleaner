@@ -7,13 +7,14 @@ import {
   type CityResult, type UpdateProfileBody, type UserProfile,
 } from "@workspace/api-client-react";
 import {
-  Award, Building2, Camera, ChevronRight, Coins, Flame, Home, Info, Leaf, Loader2, LogOut, MapPin,
+  Award, BookOpen, Building2, Camera, ChevronRight, Coins, Flame, Home, Info, Leaf, Loader2, LogOut, MapPin,
   Pencil, School, Share2, ShieldCheck, Sparkles, Trophy, UserCog, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Input";
 import { AchievementBadge } from "@/components/AchievementBadge";
 import { Avatar } from "@/components/Avatar";
+import { GuideSheet } from "@/components/Guide";
 import { CitySearch, CountrySelect } from "@/components/LocationPicker";
 import { PartnerPicker } from "@/components/PartnerPicker";
 import { Sheet } from "@/components/Sheet";
@@ -144,6 +145,7 @@ function SignedInProfile({ profile }: { profile: UserProfile }) {
 
   const [editor, setEditor] = useState<Editor>(null);
   const [sharing, setSharing] = useState(false);
+  const [guide, setGuide] = useState(false);
   const [name, setName] = useState("");
   const [countryCode, setCountryCode] = useState("");
   const [city, setCity] = useState<CityResult | null>(null);
@@ -255,6 +257,7 @@ function SignedInProfile({ profile }: { profile: UserProfile }) {
         </Group>
 
         <Group title="Account">
+          <EditRow icon={BookOpen} title="How it works" text="What is public and what is private" action="Open" testId="button-guide" onClick={() => setGuide(true)} />
           <LinkRow href="/about" icon={Info} title="About Island Cleaner" />
           <button onClick={isDemoMode ? () => { setLocation("/"); exitDemoMode(); } : logout} data-testid="button-sign-out-profile" className={`${ROW} text-destructive font-bold`}><LogOut size={21} /> {isDemoMode ? "Leave the demo" : "Sign out"}</button>
         </Group>
@@ -299,6 +302,8 @@ function SignedInProfile({ profile }: { profile: UserProfile }) {
           <EmptyState icon={UserRound} title="Set your city first">Then we can show organisations in your country.</EmptyState>
         )}
       </Sheet>
+
+      <GuideSheet open={guide} onClose={() => setGuide(false)} />
 
       {sharing && (
         <ShareModal

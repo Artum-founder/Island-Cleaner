@@ -71,6 +71,11 @@ export default function Home() {
                 </>
               )}
             </div>
+            {!playing && (
+              <Link href="/map" data-testid="link-public-map" className="min-h-11 mt-1.5 mr-5 inline-flex items-center text-white text-sm font-bold underline">
+                See the trash map
+              </Link>
+            )}
             {isAuthenticated ? (
               <button onClick={logout} data-testid="button-sign-out" className="min-h-11 mt-1.5 text-white/85 text-sm font-bold underline">
                 Sign out
