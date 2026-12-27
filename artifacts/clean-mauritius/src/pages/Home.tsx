@@ -6,7 +6,8 @@ import { Button, buttonClass } from "@/components/ui/Button";
 import { Splash } from "@/components/Splash";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDemo } from "@/contexts/DemoContext";
-import { takeNextPath } from "@/lib/storage";
+import { useMyProfile } from "@/hooks/use-my-profile";
+import { takeLoginStarted, takeNextPath } from "@/lib/storage";
 
 const STEPS = [
   { icon: Camera, tint: "bg-secondary", title: "Snap it", text: "Found trash? Take a photo and drop a pin. Your first 5 reports in 24 hours earn 25 XP each." },
@@ -21,17 +22,23 @@ const FOR = [
 ];
 
 export default function Home() {
-  const { isAuthenticated, isLoading, login } = useAuth();
+  const { isAuthenticated, isLoading, login, logout } = useAuth();
   const { isDemoMode, enterDemoMode } = useDemo();
   const [, setLocation] = useLocation();
-  const entering = isAuthenticated || isDemoMode;
+  const { data: profile } = useMyProfile();
+  const playing = isAuthenticated || isDemoMode;
+  const unfinished = !isDemoMode && profile?.onboarded === false;
 
+  // Only someone who has just signed in is moved on; every other visit starts here.
   useEffect(() => {
-    if (!entering) return;
-    setLocation(isDemoMode ? "/map" : (takeNextPath() ?? "/map"), { replace: true });
-  }, [entering, isDemoMode, setLocation]);
+    if (isLoading || !isAuthenticated || !takeLoginStarted()) return;
+    setLocation(takeNextPath() ?? "/map", { replace: true });
+  }, [isLoading, isAuthenticated, setLocation]);
 
-  if (isLoading || entering) return <Splash />;
+  if (isLoading) return <Splash />;
+
+  const enter = () => setLocation(isDemoMode ? "/map" : unfinished ? "/welcome" : (takeNextPath() ?? "/map"));
+  const enterLabel = isDemoMode ? "Back to the demo" : unfinished ? "Finish signing up" : "Open the map";
 
   return (
     <div className="min-h-[100dvh] bg-background overflow-x-hidden">
@@ -51,14 +58,26 @@ export default function Home() {
               Pick up litter, earn points and swap them for coffee. On any island, on any coast, in any city.
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5 sm:max-w-lg">
-              <Button onClick={login} size="lg" className="sm:flex-1" data-testid="button-sign-up">Join free</Button>
-              <Button onClick={() => { enterDemoMode(); setLocation("/map"); }} size="lg" variant="outline" data-testid="button-try-demo" className="sm:flex-1 bg-white/15 border-white/35 text-white hover:bg-white/25">
-                Try it first
-              </Button>
+              {playing ? (
+                <Button onClick={enter} size="lg" className="sm:flex-1" data-testid="button-enter">{enterLabel}</Button>
+              ) : (
+                <>
+                  <Button onClick={login} size="lg" className="sm:flex-1" data-testid="button-sign-up">Join free</Button>
+                  <Button onClick={() => { enterDemoMode(); setLocation("/map"); }} size="lg" variant="outline" data-testid="button-try-demo" className="sm:flex-1 bg-white/15 border-white/35 text-white hover:bg-white/25">
+                    Try it first
+                  </Button>
+                </>
+              )}
             </div>
-            <button onClick={login} data-testid="button-sign-in" className="min-h-11 mt-1.5 text-white/85 text-sm">
-              Already playing? <span className="font-bold underline">Sign in</span>
-            </button>
+            {isAuthenticated ? (
+              <button onClick={logout} data-testid="button-sign-out" className="min-h-11 mt-1.5 text-white/85 text-sm font-bold underline">
+                Sign out
+              </button>
+            ) : (
+              <button onClick={login} data-testid="button-sign-in" className="min-h-11 mt-1.5 text-white/85 text-sm">
+                Already playing? <span className="font-bold underline">Sign in</span>
+              </button>
+            )}
           </motion.div>
         </div>
       </section>
@@ -107,7 +126,7 @@ export default function Home() {
           <nav className="flex gap-5 font-bold text-muted-foreground">
             <Link href="/about" className="min-h-11 flex items-center">About</Link>
             <Link href="/environment" className="min-h-11 flex items-center">Organisations</Link>
-            <button onClick={login} className="min-h-11">Sign in</button>
+            <button onClick={playing ? enter : login} className="min-h-11">{playing ? "Open app" : "Sign in"}</button>
           </nav>
         </div>
       </footer>

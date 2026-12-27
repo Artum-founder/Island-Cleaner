@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import { useAuth as useAuthSession } from "@workspace/replit-auth-web";
 import { clearStoredDemo } from "@/contexts/DemoContext";
+import { markLoginStarted } from "@/lib/storage";
 
 type AuthValue = ReturnType<typeof useAuthSession>;
 
@@ -12,6 +13,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(() => {
     clearStoredDemo();
+    markLoginStarted();
     startLogin();
   }, [startLogin]);
 

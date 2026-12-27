@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useLocation } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   getGetMyProfileQueryKey, useCompleteOnboarding, type CityResult,
@@ -122,7 +122,9 @@ export default function WelcomePage() {
             <ArrowLeft size={20} />
           </button>
         ) : (
-          <img src={`${import.meta.env.BASE_URL}images/logo-mark.webp`} alt="Island Cleaner" className="w-11 h-11 rounded-xl" />
+          <Link href="/" aria-label="What is Island Cleaner?" data-testid="link-home">
+            <img src={`${import.meta.env.BASE_URL}images/logo-mark.webp`} alt="Island Cleaner" className="w-11 h-11 rounded-xl" />
+          </Link>
         )}
         <div className="flex-1 flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step + 1} aria-label="Sign-up progress">
           {STEPS.map((s, i) => (

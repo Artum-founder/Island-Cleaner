@@ -21,3 +21,24 @@ export const takeNextPath = () =>
     sessionStorage.removeItem(NEXT_KEY);
     return next;
   });
+
+const LOGIN_KEY = "cm_login_started";
+
+/** Sign-in returns to "/", so this tells the landing page to carry the person onwards. */
+export function markLoginStarted() {
+  try {
+    sessionStorage.setItem(LOGIN_KEY, "1");
+  } catch {
+    // storage unavailable: the landing page shows a Continue button instead
+  }
+}
+
+export function takeLoginStarted(): boolean {
+  try {
+    const started = sessionStorage.getItem(LOGIN_KEY) === "1";
+    sessionStorage.removeItem(LOGIN_KEY);
+    return started;
+  } catch {
+    return false;
+  }
+}
