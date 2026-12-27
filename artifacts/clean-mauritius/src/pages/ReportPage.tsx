@@ -249,6 +249,12 @@ export default function ReportPage() {
             <div className="space-y-3">
               <Label>Where is it?</Label>
 
+              {!geo.location && geo.status !== "requesting" && geo.status !== "denied" && (
+                <Button type="button" size="lg" className="w-full gap-2" onClick={geo.request} data-testid="button-use-location">
+                  <LocateFixed size={20} /> Use my location
+                </Button>
+              )}
+
               {/* GPS status bar */}
               <div className={`rounded-xl px-4 py-3 flex items-center gap-3 text-sm font-medium border-2 transition-colors ${
                 geo.status === "granted"
@@ -279,17 +285,7 @@ export default function ReportPage() {
                   </>
                 )}
                 {geo.status === "idle" && (
-                  <>
-                    <LocateFixed size={16} className="shrink-0" />
-                    <span className="flex-1">Tap to detect your location</span>
-                    <button
-                      type="button"
-                      onClick={geo.request}
-                      className="min-h-11 px-1 text-sm underline font-bold whitespace-nowrap"
-                    >
-                      Allow GPS
-                    </button>
-                  </>
+                  <><LocateFixed size={16} className="shrink-0" /> Or tap the map to place the pin</>
                 )}
               </div>
 
@@ -299,7 +295,7 @@ export default function ReportPage() {
                   <ol className="list-decimal pl-5 mt-2 space-y-1">
                     {LOCATION_STEPS[detectPlatform()].map((step) => <li key={step}>{step}</li>)}
                   </ol>
-                  <p className="mt-2">Or skip this and paste your location below.</p>
+                  <p className="mt-2">Or skip this and paste a maps link below.</p>
                 </div>
               )}
 
@@ -307,7 +303,8 @@ export default function ReportPage() {
                 <p className="text-sm font-medium text-amber-700">Your phone only knows the rough area. Move the pin or paste a maps link.</p>
               )}
 
-              <LocationPaste open={showPaste} onToggle={() => setPasteOpen(!showPaste)} onFound={handlePasted} />
+              <LocationPaste open={showPaste} onToggle={() => setPasteOpen(!showPaste)} onFound={handlePasted}
+                near={pin ? { latitude: pin[0], longitude: pin[1] } : city ? { latitude: city[0], longitude: city[1] } : null} />
 
               {/* Mini map */}
               <div className="rounded-2xl overflow-hidden border-2 border-border relative z-0" style={{ height: 260 }}>

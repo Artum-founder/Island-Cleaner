@@ -5,16 +5,16 @@ import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { ChevronDown, Link2 } from "lucide-react";
 
-const NO_POINT = "That link does not say where the pin is. In your maps app, tap the pin's coordinates to copy them, and paste those here instead.";
+const NO_POINT = "We could not read a location from that. Tap the map on the trash spot instead, or try sharing the pin again.";
 
 const GUIDES = [
-  { app: "Google Maps", steps: ["Press and hold on the trash spot until a red pin drops.", "Open the pin's details and tap the numbers (like -20.0064, 57.5805) to copy them.", "Come back here and paste."] },
-  { app: "Apple Maps", steps: ["Press and hold on the trash spot until a pin drops.", "Scroll down on the pin's card to Coordinates, press and hold them and tap Copy.", "Come back here and paste."] },
+  { app: "Google Maps", steps: ["Press and hold on the trash spot until a red pin drops.", "Tap Share, then Copy.", "Come back here and paste."] },
+  { app: "Apple Maps", steps: ["Press and hold on the trash spot until a pin drops.", "Tap Share, then Copy.", "Come back here and paste."] },
 ];
 
 /** Lets people whose phone gives a rough or no location paste it from their maps app instead. */
-export function LocationPaste({ open, onToggle, onFound }: {
-  open: boolean; onToggle: () => void; onFound: (at: LatLng) => void;
+export function LocationPaste({ open, onToggle, onFound, near }: {
+  open: boolean; onToggle: () => void; onFound: (at: LatLng) => void; near: LatLng | null;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -23,12 +23,12 @@ export function LocationPaste({ open, onToggle, onFound }: {
   const use = async (value: string) => {
     if (!value.trim() || busy) return;
     setMessage(null);
-    let at = readCoordinates(value);
+    let at = readCoordinates(value, near);
     const link = findLink(value);
     if (!at && link) {
       setBusy(true);
       try {
-        at = readCoordinates((await expandMapLink({ url: link })).url);
+        at = readCoordinates((await expandMapLink({ url: link })).url, near);
       } catch {
         setMessage({ ok: false, text: "That link did not open. Check it is from Google Maps or Apple Maps and try again." });
         return;
@@ -37,12 +37,12 @@ export function LocationPaste({ open, onToggle, onFound }: {
       }
     }
     if (!at) {
-      setMessage({ ok: false, text: link ? NO_POINT : "Paste coordinates like -20.0064, 57.5805, or a Google or Apple Maps link." });
+      setMessage({ ok: false, text: link ? NO_POINT : "Paste a link from Google Maps or Apple Maps." });
       return;
     }
     onFound(at);
     setText("");
-    setMessage({ ok: true, text: "Pin moved. Check it is on the right place." });
+    setMessage({ ok: true, text: at.approximate ? "Pin is close, but may not be exact. Drag it onto the trash." : "Pin moved. Check it is on the right place." });
   };
 
   return (
@@ -50,7 +50,7 @@ export function LocationPaste({ open, onToggle, onFound }: {
       <button type="button" aria-expanded={open} onClick={onToggle} data-testid="button-paste-location"
         className="w-full min-h-12 px-4 flex items-center gap-2 text-sm font-bold text-left">
         <Link2 size={16} className="shrink-0 text-sky-700" />
-        <span className="flex-1">Pin wrong? Paste a location</span>
+        <span className="flex-1">Pin wrong? Paste a maps link</span>
         <ChevronDown size={16} className={`shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (
@@ -65,7 +65,7 @@ export function LocationPaste({ open, onToggle, onFound }: {
           ))}
           <div className="flex gap-2">
             <div className="flex-1 min-w-0">
-              <Input aria-label="Maps link or coordinates" data-testid="input-map-link" placeholder="Paste here" value={text}
+              <Input aria-label="Maps link" data-testid="input-map-link" placeholder="Paste here" value={text}
                 autoCapitalize="off" autoCorrect="off"
                 onChange={(e) => setText(e.target.value)}
                 onPaste={(e) => {
