@@ -41,7 +41,7 @@ scripts/                # Utility scripts
 
 ### Demo Mode (no account required)
 - "Try it first" asks for Mauritius or Bali; the demo banner switches between them
-- Runs the same screens as the real app: `src/demo/backend.ts` answers `/api` calls in the browser from `src/demo/data.ts` (sessionStorage). A new endpoint the demo should support needs a case there
+- Runs the same screens as the real app: `src/demo/backend.ts` answers `/api` calls in the browser from `src/demo/data.ts` (sessionStorage; bump the key in backend.ts when seed data changes). A new endpoint the demo should support needs a case there
 - Don't add demo-only UI branches to pages
 - Example businesses, people and photos are made up
 

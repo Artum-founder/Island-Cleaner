@@ -14,8 +14,6 @@ interface DemoContextValue {
 
 const DemoContext = createContext<DemoContextValue | null>(null);
 
-/** Clears the stored demo without re-rendering, right before leaving for the login page. */
-export const clearStoredDemo = stopDemo;
 
 export function DemoProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();

@@ -148,3 +148,18 @@ button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation
 .animate-slide-up {
   animation: slide-up 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
 }
+
+/* A softer, brighter look for the map, and its characters. */
+.leaflet-container { background: #bfe6f5; }
+.leaflet-tile-pane { filter: sepia(0.14) saturate(1.7) hue-rotate(-4deg) brightness(1.08) contrast(0.84); }
+.cute-pin { display: block; filter: drop-shadow(0 4px 4px rgb(15 23 42 / 0.28)); }
+.cute-pin-bob { animation: pin-bob 1.8s ease-in-out infinite; }
+@keyframes pin-bob { 50% { translate: 0 -5px; } }
+@media (prefers-reduced-motion: reduce) { .cute-pin-bob { animation: none; } }
+.area-bubble {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap; text-align: center;
+  background: white; border: 3px solid #4ade80; border-radius: 999px; padding: 6px 14px;
+  box-shadow: 0 6px 14px rgb(15 23 42 / 0.22); line-height: 1.15; color: #0f172a;
+}
+.area-bubble b { display: block; font-size: 14px; }
+.area-bubble span { font-size: 11px; color: #15803d; font-weight: 700; }

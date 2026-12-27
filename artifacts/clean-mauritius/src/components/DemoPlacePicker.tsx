@@ -14,7 +14,7 @@ export function DemoPlacePicker({ open, onClose, onPicked }: { open: boolean; on
             <MapPin className="text-primary shrink-0" />
             <span className="flex-1">
               <span className="block font-display font-extrabold text-lg leading-tight text-foreground">{p.name}</span>
-              <span className="block text-sm text-muted-foreground">{p.area}</span>
+              <span className="block text-sm text-muted-foreground">{p.areas.map((a) => a.name).join(", ")}</span>
             </span>
             <ChevronRight size={20} className="text-muted-foreground" />
           </button>

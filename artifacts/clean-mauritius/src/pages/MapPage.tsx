@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, ZoomControl, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, ZoomControl, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import {
@@ -14,6 +14,8 @@ import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/Button";
 import { SpotDetailSheet } from "@/components/SpotDetailSheet";
 import { WORLD_VIEW } from "@/lib/geo";
+import { areaIcon, spotIcon } from "@/lib/map-icons";
+import { PLACES, type Area } from "@/demo/data";
 import { PARTNER_TYPES, safeUrl, siteName } from "@/lib/partners";
 
 // ── Platform detection ─────────────────────────────────────────────────────
@@ -136,32 +138,6 @@ function MapInvalidator() {
   return null;
 }
 
-const getMarkerIcon = (severity: string, status: string) => {
-  const [color, size] =
-    status === "cleaned" ? ["#10b981", 18]
-    : severity === "high" ? ["#ef4444", 28]
-    : severity === "low" ? ["#22c55e", 18]
-    : ["#f59e0b", 22];
-
-  const html = `
-    <div style="
-      background-color: ${color};
-      width: ${size}px;
-      height: ${size}px;
-      border-radius: 50%;
-      border: 3px solid white;
-      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
-      transform: translate(-50%, -50%);
-    "></div>
-  `;
-
-  return L.divIcon({
-    className: "custom-leaflet-marker bg-transparent border-0",
-    html,
-    iconSize: [0, 0],
-  });
-};
-
 const myLocationIcon = L.divIcon({
   className: "bg-transparent border-0",
   html: `<div style="
@@ -184,7 +160,42 @@ const partnerIcon = L.divIcon({
   popupAnchor: [0, -16],
 });
 
-type View = { center: [number, number]; zoom: number };
+type View = { center: [number, number]; zoom: number; bounds?: [number, number][] };
+
+/** From this zoom level the area bubbles give way to the spots themselves. */
+const CLOSE_ZOOM = 11;
+const inArea = (s: TrashSpot, a: Area) => Math.abs(s.latitude - a.lat) < 0.08 && Math.abs(s.longitude - a.lng) < 0.08;
+
+/** Frames every spot of an area below the top card. */
+function flyToArea(map: L.Map, a: Area, spots: TrashSpot[]) {
+  const points = spots.filter((s) => inArea(s, a)).map((s): [number, number] => [s.latitude, s.longitude]);
+  map.flyToBounds(points.length ? points : [[a.lat, a.lng]], {
+    paddingTopLeft: [50, 260], paddingBottomRight: [70, 80], maxZoom: 14, duration: 1,
+  });
+}
+
+/** Zoomed out, the demo shows one bubble per clean-up area; zoomed in, the spots. */
+function Areas({ areas, spots, focus, onZoom }: {
+  areas: Area[]; spots: TrashSpot[]; focus: Area | null; onZoom: (close: boolean) => void;
+}) {
+  const map = useMap();
+  const [close, setClose] = useState(() => map.getZoom() >= CLOSE_ZOOM);
+  const update = () => {
+    setClose(map.getZoom() >= CLOSE_ZOOM);
+    onZoom(map.getZoom() >= CLOSE_ZOOM);
+  };
+  useMapEvents({ zoomend: update });
+  useEffect(update, [map]);
+  useEffect(() => {
+    if (focus) flyToArea(map, focus, spots);
+  }, [focus, map]);
+  if (close) return null;
+  return areas.map((a) => (
+    <Marker key={a.name} position={[a.lat, a.lng]} title={a.name}
+      icon={areaIcon(a.name, spots.filter((s) => s.status !== "cleaned" && inArea(s, a)).length)}
+      eventHandlers={{ click: () => flyToArea(map, a, spots) }} />
+  ));
+}
 
 /**
  * Settles the opening view once: home spot, then city, then GPS. The profile can arrive after the
@@ -205,7 +216,8 @@ function InitialView({ target }: { target: View | null }) {
   useEffect(() => {
     if (!target || settled.current) return;
     settled.current = true;
-    map.setView(target.center, target.zoom, { animate: false });
+    if (target.bounds) map.fitBounds(target.bounds, { paddingTopLeft: [60, 250], paddingBottomRight: [60, 70], animate: false });
+    else map.setView(target.center, target.zoom, { animate: false });
   }, [map, target]);
   return null;
 }
@@ -231,7 +243,10 @@ const FILTERS: { id: StatusFilter; label: string }[] = [
 
 export default function MapPage() {
   const { isLoading: authLoading } = useAuth();
-  const { isDemoMode } = useDemo();
+  const { isDemoMode, place } = useDemo();
+  const areas = place ? PLACES[place].areas : null;
+  const [focus, setFocus] = useState<Area | null>(null);
+  const [zoomedIn, setZoomedIn] = useState(false);
   const { data: profile, isLoading: profileLoading } = useMyProfile();
   const [filter, setFilter] = useState<StatusFilter>("active");
   const [selectedSpot, setSelectedSpot] = useState<TrashSpot | null>(null);
@@ -255,11 +270,16 @@ export default function MapPage() {
 
   const target = useMemo<View | null>(() => {
     if (!profileReady) return null;
+    // The demo opens on all its clean-up areas, unless a home or another city was chosen there.
+    if (place && homeLat == null && cityLat === PLACES[place].lat) {
+      const at = PLACES[place];
+      return { center: [at.lat, at.lng], zoom: 10, bounds: at.areas.map((a): [number, number] => [a.lat, a.lng]) };
+    }
     if (homeLat != null && homeLng != null) return { center: [homeLat, homeLng], zoom: 14 };
     if (cityLat != null && cityLng != null) return { center: [cityLat, cityLng], zoom: 12 };
     if (gps) return { center: gps, zoom: 14 };
     return null;
-  }, [profileReady, homeLat, homeLng, cityLat, cityLng, gps]);
+  }, [profileReady, homeLat, homeLng, cityLat, cityLng, gps, place]);
   const start = useRef<View>(target ?? WORLD_VIEW);
 
   const visibleSpots = (spots ?? []).filter((s) =>
@@ -329,6 +349,17 @@ export default function MapPage() {
             </button>
           ))}
         </div>
+        {areas && (
+          <div className="grid grid-cols-3 gap-1.5 pt-2">
+            {areas.map((a) => (
+              <button key={a.name} data-testid={`area-${a.name}`} onClick={() => setFocus({ ...a })}
+                className="min-h-11 rounded-2xl bg-primary/10 text-green-900 leading-tight">
+                <span className="block text-sm font-bold">{a.name}</span>
+                <span className="block text-[11px]">{a.note}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <ul className="flex items-center justify-between gap-2 px-2 pt-2 text-[11px] font-semibold text-muted-foreground">
           {[
             ["High", "bg-red-500 rounded-full"], ["Medium", "bg-amber-500 rounded-full"], ["Low", "bg-green-500 rounded-full"],
@@ -390,10 +421,12 @@ export default function MapPage() {
             );
           })}
 
-          {visibleSpots.map((spot) => {
+          {areas && <Areas areas={areas} spots={spots ?? []} focus={focus} onZoom={setZoomedIn} />}
+
+          {(!areas || zoomedIn) && visibleSpots.map((spot) => {
             const label = spot.status === "cleaned" ? "Cleaned" : spot.status === "in_progress" ? "Awaiting verification" : `${spot.severity} priority`;
             return (
-              <Marker key={spot.id} position={[spot.latitude, spot.longitude]} icon={getMarkerIcon(spot.severity, spot.status)} title={spot.title || "Reported trash"}>
+              <Marker key={spot.id} position={[spot.latitude, spot.longitude]} icon={spotIcon(spot.severity, spot.status)} title={spot.title || "Reported trash"}>
                 <Popup>
                   <div className="font-sans p-3.5">
                     <p className="font-display font-extrabold text-base leading-tight pr-7 break-words">{spot.title || "Reported trash"}</p>
