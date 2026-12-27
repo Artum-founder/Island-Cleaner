@@ -536,6 +536,39 @@ export interface PendingCleanup {
   hasVoted: boolean;
 }
 
+export interface AdminUser {
+  id: string;
+  displayName: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  city: string | null;
+  /** @nullable */
+  countryCode: string | null;
+  xp: number;
+  points: number;
+  totalReports: number;
+  totalCleanups: number;
+  /** @nullable */
+  referredBy: string | null;
+  createdAt: string;
+}
+
+export interface AdminReport {
+  id: number;
+  /** @nullable */
+  title: string | null;
+  severity: string;
+  status: string;
+  latitude: number;
+  longitude: number;
+  imageBeforeUrl: string;
+  /** @nullable */
+  imageAfterUrl: string | null;
+  reporterName: string;
+  createdAt: string;
+}
+
 /**
  * Opaque session token — Bearer <sid>.
  */

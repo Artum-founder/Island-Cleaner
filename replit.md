@@ -83,7 +83,7 @@ scripts/                # Utility scripts
 
 ## Organisations & Rewards
 - Organisations (`partners`) apply at /partner and stay `pending` until a platform admin approves them at /admin
-- Platform admins = users whose sign-in email is in the `ADMIN_EMAILS` env var
+- One superadmin (the project owner's account) = `SUPERADMIN_USER_ID` env var; all checks go through `api-server/src/lib/admin.ts` so a Supabase ecosystem role system can replace it
 - Referral QR opens /join/:code; referral counts only at first sign-up. Membership needs the org admin's approval
 - Points balance = `xp - users.points_spent`; XP itself never drops when redeeming
 - Anti-farming: 5 rewarded reports per 24h, uploaded photo required and single-use, one pending cleanup per spot

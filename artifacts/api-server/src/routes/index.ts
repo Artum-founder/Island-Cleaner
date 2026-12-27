@@ -10,6 +10,7 @@ import teamsRouter from "./teams";
 import partnersRouter from "./partners";
 import rewardsRouter from "./rewards";
 import exploreRouter from "./explore";
+import adminRouter from "./admin";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use(teamsRouter);
 router.use(partnersRouter);
 router.use(rewardsRouter);
 router.use(exploreRouter);
+router.use(adminRouter);
 
 export default router;

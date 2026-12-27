@@ -19,6 +19,8 @@ import type {
 import type {
   Achievement,
   AdminPartner,
+  AdminReport,
+  AdminUser,
   AuthUserEnvelope,
   BeginBrowserLoginParams,
   CityResult,
@@ -3799,3 +3801,237 @@ export function useListPendingCleanups<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Everyone who signed up
+ */
+export const getAdminListUsersUrl = () => {
+  return `/api/admin/users`;
+};
+
+export const adminListUsers = async (
+  options?: RequestInit,
+): Promise<AdminUser[]> => {
+  return customFetch<AdminUser[]>(getAdminListUsersUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminListUsersQueryKey = () => {
+  return [`/api/admin/users`] as const;
+};
+
+export const getAdminListUsersQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminListUsers>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListUsers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminListUsersQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListUsers>>> = ({
+    signal,
+  }) => adminListUsers({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminListUsers>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminListUsersQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminListUsers>>
+>;
+export type AdminListUsersQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Everyone who signed up
+ */
+
+export function useAdminListUsers<
+  TData = Awaited<ReturnType<typeof adminListUsers>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListUsers>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminListUsersQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary All trash reports
+ */
+export const getAdminListReportsUrl = () => {
+  return `/api/admin/reports`;
+};
+
+export const adminListReports = async (
+  options?: RequestInit,
+): Promise<AdminReport[]> => {
+  return customFetch<AdminReport[]>(getAdminListReportsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getAdminListReportsQueryKey = () => {
+  return [`/api/admin/reports`] as const;
+};
+
+export const getAdminListReportsQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminListReports>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListReports>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getAdminListReportsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof adminListReports>>
+  > = ({ signal }) => adminListReports({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminListReports>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminListReportsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminListReports>>
+>;
+export type AdminListReportsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary All trash reports
+ */
+
+export function useAdminListReports<
+  TData = Awaited<ReturnType<typeof adminListReports>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof adminListReports>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminListReportsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Remove a fake report and reverse its points
+ */
+export const getAdminDeleteReportUrl = (spotId: number) => {
+  return `/api/admin/reports/${spotId}`;
+};
+
+export const adminDeleteReport = async (
+  spotId: number,
+  options?: RequestInit,
+): Promise<LogoutSuccess> => {
+  return customFetch<LogoutSuccess>(getAdminDeleteReportUrl(spotId), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getAdminDeleteReportMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDeleteReport>>,
+    TError,
+    { spotId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminDeleteReport>>,
+  TError,
+  { spotId: number },
+  TContext
+> => {
+  const mutationKey = ["adminDeleteReport"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminDeleteReport>>,
+    { spotId: number }
+  > = (props) => {
+    const { spotId } = props ?? {};
+
+    return adminDeleteReport(spotId, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminDeleteReportMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminDeleteReport>>
+>;
+
+export type AdminDeleteReportMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove a fake report and reverse its points
+ */
+export const useAdminDeleteReport = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminDeleteReport>>,
+    TError,
+    { spotId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminDeleteReport>>,
+  TError,
+  { spotId: number },
+  TContext
+> => {
+  return useMutation(getAdminDeleteReportMutationOptions(options));
+};

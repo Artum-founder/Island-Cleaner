@@ -284,7 +284,7 @@ function SignedInProfile({ profile }: { profile: UserProfile }) {
         <Group title="For organisations">
           <LinkRow href="/partner" icon={Building2} title="My organisation" text="QR code, rewards and members" />
           <LinkRow href="/environment" icon={Leaf} title="Environment page" text="Open spots and partner directory" />
-          {profile.isAdmin && <LinkRow href="/admin" icon={UserCog} title="Admin" text="Review organisation requests" />}
+          {profile.isAdmin && <LinkRow href="/admin" icon={UserCog} title="Superadmin" text="Organisations, people and reports" />}
         </Group>
 
         <Group title="Account">

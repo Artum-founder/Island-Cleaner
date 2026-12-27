@@ -8,6 +8,8 @@
 
 export * from "./achievement";
 export * from "./adminPartner";
+export * from "./adminReport";
+export * from "./adminUser";
 export * from "./authorizationSessionHeaderParameter";
 export * from "./authUser";
 export * from "./authUserEnvelope";

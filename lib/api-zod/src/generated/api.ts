@@ -974,3 +974,49 @@ export const ListPendingCleanupsResponseItem = zod.object({
 export const ListPendingCleanupsResponse = zod.array(
   ListPendingCleanupsResponseItem,
 );
+
+/**
+ * @summary Everyone who signed up
+ */
+export const AdminListUsersResponseItem = zod.object({
+  id: zod.string(),
+  displayName: zod.string(),
+  email: zod.string().nullable(),
+  city: zod.string().nullable(),
+  countryCode: zod.string().nullable(),
+  xp: zod.number(),
+  points: zod.number(),
+  totalReports: zod.number(),
+  totalCleanups: zod.number(),
+  referredBy: zod.string().nullable(),
+  createdAt: zod.date(),
+});
+export const AdminListUsersResponse = zod.array(AdminListUsersResponseItem);
+
+/**
+ * @summary All trash reports
+ */
+export const AdminListReportsResponseItem = zod.object({
+  id: zod.number(),
+  title: zod.string().nullable(),
+  severity: zod.string(),
+  status: zod.string(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  imageBeforeUrl: zod.string(),
+  imageAfterUrl: zod.string().nullable(),
+  reporterName: zod.string(),
+  createdAt: zod.date(),
+});
+export const AdminListReportsResponse = zod.array(AdminListReportsResponseItem);
+
+/**
+ * @summary Remove a fake report and reverse its points
+ */
+export const AdminDeleteReportParams = zod.object({
+  spotId: zod.coerce.number(),
+});
+
+export const AdminDeleteReportResponse = zod.object({
+  success: zod.boolean(),
+});

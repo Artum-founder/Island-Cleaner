@@ -1,16 +1,8 @@
-import { eq } from "drizzle-orm";
-import { db, usersTable } from "@workspace/db";
-
-/** Platform admins are listed in the ADMIN_EMAILS env var (comma separated). */
+/**
+ * The single superadmin, identified by the sign-in account id in SUPERADMIN_USER_ID.
+ * All admin permission checks go through here, so a shared role system can replace it later.
+ */
 export async function isAdmin(userId: string): Promise<boolean> {
-  const allowed = (process.env.ADMIN_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  if (allowed.length === 0) return false;
-  const [user] = await db
-    .select({ email: usersTable.email })
-    .from(usersTable)
-    .where(eq(usersTable.id, userId));
-  return !!user?.email && allowed.includes(user.email.toLowerCase());
+  const superadmin = process.env.SUPERADMIN_USER_ID?.trim();
+  return !!superadmin && userId === superadmin;
 }

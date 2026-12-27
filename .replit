@@ -34,3 +34,6 @@ defaultBucketID = "replit-objstore-2347e125-5ab0-44f6-af9c-f022510a4e90"
 [userenv]
 
 [userenv.development]
+
+[userenv.shared]
+SUPERADMIN_USER_ID = "55281893"
