@@ -1,6 +1,8 @@
 # Clean Mauritius — Full Technical & Product Audit
 *March 2026 — Current build state and development roadmap*
 
+> Historical: this audit describes the March 2026 build and is out of date. Start at [README.md](README.md).
+
 ---
 
 ## Part 1 — How It Is Built
