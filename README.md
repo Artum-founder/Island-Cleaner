@@ -1,5 +1,7 @@
 # Island Cleaner
 
+> **Got a better name?** "Island Cleaner" is not set in stone. [Throw your idea at us](https://github.com/Artum-founder/Island-Cleaner/issues/new?title=Name%20idea%3A%20), the sillier the better. 👂
+
 *This page is the front door: what the project is, how to run it, and where to go next.*
 
 A free web app for picking up trash together: pin trash on a map, clean it up, confirm each other's work and trade the points for partner rewards. It started in Mauritius and works anywhere in the world.

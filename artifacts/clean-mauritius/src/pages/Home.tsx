@@ -8,7 +8,7 @@ import { DemoPlacePicker } from "@/components/DemoPlacePicker";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDemo } from "@/contexts/DemoContext";
 import { useMyProfile } from "@/hooks/use-my-profile";
-import { NEW_IDEA, REPOSITORY } from "@/lib/repository";
+import { NAME_IDEA, NEW_IDEA, REPOSITORY } from "@/lib/repository";
 import { takeLoginStarted, takeNextPath } from "@/lib/storage";
 
 const STEPS = [
@@ -60,7 +60,10 @@ export default function Home() {
             <h1 className="text-[clamp(3.4rem,17vw,8rem)] font-display font-black leading-[0.9]">
               Island<br /><span className="text-green-400">Cleaner</span>
             </h1>
-            <p className="text-lg md:text-2xl text-white/90 font-medium mt-4 mb-6 max-w-xl leading-snug">
+            <a href={NAME_IDEA} target="_blank" rel="noopener noreferrer" data-testid="link-name-idea" className="min-h-11 mt-1 flex w-fit items-center text-amber-300 text-sm md:text-base font-bold underline">
+              Got a better name? We're all ears 👂
+            </a>
+            <p className="text-lg md:text-2xl text-white/90 font-medium mt-1 mb-6 max-w-xl leading-snug">
               Pick up what others dropped. Cash in your good karma for discounts and goodies from our partner businesses. Any island, any coast, any city.
             </p>
             <div className="flex flex-col sm:flex-row gap-2.5 sm:max-w-lg">

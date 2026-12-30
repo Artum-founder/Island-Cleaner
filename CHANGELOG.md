@@ -6,6 +6,7 @@ Dates come from git. Add new entries at the top.
 
 ## 30 December 2026: Help wanted page
 
+- The name is open for suggestions, on the main page and on GitHub.
 - The main page has a section for developers, and the help page explains how to build and share your own feature.
 - Added a guide to running your own copy and a description of the database. The web app can reach a local API with `API_PROXY`.
 - Licence set to GNU AGPL, version 3, so changed versions share their code.
