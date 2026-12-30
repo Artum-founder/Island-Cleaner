@@ -23,35 +23,10 @@ Details: [ROADMAP.md](ROADMAP.md).
 
 ## Run it
 
-You need Node.js 24, pnpm 10 and Linux (or Replit). **A normal Mac or Windows install does not work yet**: see [ROADMAP.md](ROADMAP.md#known-issues).
+You can run your own copy with your own empty database. It needs Linux (or Replit), Node.js 24, pnpm 10 and a free Supabase project. **A normal Mac or Windows install does not work yet.**
 
-You also need **your own** free Supabase project for test data. Never ask for the live project's service role key.
-
-1. Get the code and install.
-   ```bash
-   git clone https://github.com/Artum-founder/Island-Cleaner.git
-   cd Island-Cleaner
-   pnpm install --frozen-lockfile
-   ```
-2. Set up your Supabase project: follow [Set up your own Supabase project](docs/ARCHITECTURE.md#set-up-your-own-supabase-project).
-3. Set the environment variables (in Replit: the Secrets tool).
-   ```bash
-   export SUPABASE_URL="https://YOUR-PROJECT.supabase.co"
-   export NEXT_PUBLIC_SUPABASE_ANON_KEY="your anon key"
-   export SUPABASE_SERVICE_ROLE_KEY="your service role key"
-   export SUPERADMIN_EMAIL="you@example.com"
-   ```
-4. Start the API in one terminal.
-   ```bash
-   PORT=8080 pnpm --filter @workspace/api-server run dev
-   ```
-5. Start the web app in a second terminal.
-   ```bash
-   PORT=5173 BASE_PATH=/ pnpm --filter @workspace/clean-mauritius run dev
-   ```
-6. Check the API: `curl http://localhost:8080/api/healthz`
-
-The web app expects the API at `/api` on the same address. Replit does this for you. Outside Replit, put a proxy in front that sends `/api` to port 8080 and everything else to port 5173. Without it, the signed-in app does not work.
+- **[Run it on your own computer](docs/RUN-LOCALLY.md)**, step by step. There is also a demo that needs no database.
+- **[Database](docs/DATABASE.md)**: the tables and how they connect.
 
 ## Main folders
 
@@ -69,6 +44,7 @@ The web app expects the API at `/api` on the same address. Replit does this for 
 
 | I want to | Read |
 |---|---|
+| Run my own copy | [docs/RUN-LOCALLY.md](docs/RUN-LOCALLY.md) |
 | Understand every screen and rule | [docs/GUIDE.md](docs/GUIDE.md) |
 | Understand how it is built | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | See what changed | [CHANGELOG.md](CHANGELOG.md) |

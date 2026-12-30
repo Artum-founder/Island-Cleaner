@@ -74,19 +74,14 @@ Tables are defined in `lib/db/src/schema/`. The SQL that creates them is `lib/db
 | `SUPERADMIN_EMAIL` | Keep private | Admin sign-in emails, separated by commas |
 | `PORT` | No | Port for each service |
 | `BASE_PATH` | No | Web app path, usually `/` |
+| `API_PROXY` | No | Outside Replit: where the web dev server sends `/api` |
 | `LOG_LEVEL`, `NODE_ENV` | No | Logging and build mode |
 | `REPLIT_DEPLOYMENT`, `REPL_ID` | Set by Replit | Live or test data; Replit dev tools |
 | `DATABASE_URL` | Yes | Only read by `lib/db/drizzle.config.ts`. The app does not use it |
 
 ## Set up your own Supabase project
 
-These steps come from the code and the live setup. They have not yet been tried on a brand-new project (to confirm).
-
-1. Create a project at supabase.com.
-2. Open the SQL Editor. Run the whole of `lib/db/supabase-setup.sql`.
-3. In Storage, create two **private** buckets: `island-cleaner-dev` and `island-cleaner`. Limit files to 20 MB and these types: `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/heic`, `image/heif`.
-4. In Authentication, edit the "Magic Link" and "Confirm signup" email templates so they show the code: `{{ .Token }}`.
-5. Copy the project URL, anon key and service role key into your environment variables.
+Follow [Run it on your own computer](RUN-LOCALLY.md). The tables are listed in [DATABASE.md](DATABASE.md).
 
 ## Using this in another place
 

@@ -62,6 +62,8 @@ export default defineConfig({
     port,
     host: "0.0.0.0",
     allowedHosts: true,
+    // Running outside Replit: API_PROXY=http://localhost:8080 sends /api to the API.
+    proxy: process.env.API_PROXY ? { "/api": process.env.API_PROXY } : undefined,
     fs: {
       strict: true,
       deny: ["**/.*"],
