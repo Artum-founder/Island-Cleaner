@@ -6,6 +6,7 @@ Dates come from git. Add new entries at the top.
 
 ## 30 December 2026: Help wanted page
 
+- Licence set to GNU AGPL, version 3, so changed versions share their code.
 - A new page at `/build`: under development, why the project exists, and how to help.
 - Linked from the start screen.
 

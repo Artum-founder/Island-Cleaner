@@ -34,6 +34,12 @@ Experiments are welcome, even if they are never merged.
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). You may reuse it, also commercially, if you keep the licence notice.
+The code is under the [GNU AGPL, version 3](LICENSE).
+
+- You may use it, change it, run your own version and earn money with it.
+- If people use your changed version over a network, or you hand out copies, you must offer them its source code under the same licence.
+- What you send to this project is under the same licence.
+
+This is a summary. The licence text is what counts.
 
 **Next:** [AGENTS.md](AGENTS.md)

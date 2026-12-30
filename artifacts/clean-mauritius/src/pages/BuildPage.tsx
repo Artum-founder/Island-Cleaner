@@ -48,7 +48,7 @@ export default function BuildPage() {
           <a href={REPOSITORY} target="_blank" rel="noopener noreferrer" data-testid="link-github" className={buttonClass("primary", "lg", "w-full gap-2 mt-6")}>
             <Github size={20} /> Open on GitHub
           </a>
-          <p className="text-sm text-white/70 mt-3">Want to say hello first? Open an idea on GitHub. You need a free GitHub account.</p>
+          <p className="text-sm text-white/70 mt-3">Run your own version if you like, even to earn money. The licence (AGPL) asks that you share your code. To say hello first, open an idea on GitHub.</p>
         </div>
 
         <Link href="/map" className={buttonClass("outline", "md", "w-full mt-6")}>See the trash map</Link>

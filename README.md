@@ -78,6 +78,6 @@ The web app expects the API at `/api` on the same address. Replit does this for 
 | Read or write contribution notes | [docs/contributions/](docs/contributions/README.md) |
 | Read the old March 2026 audit (out of date) | [AUDIT.md](AUDIT.md) |
 
-Licence: [MIT](LICENSE).
+Licence: [GNU AGPL, version 3](LICENSE). Run your own version if you like, and share your code.
 
 **Next:** [docs/GUIDE.md](docs/GUIDE.md)
