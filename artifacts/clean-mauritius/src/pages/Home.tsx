@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { motion } from "framer-motion";
-import { Building2, Camera, Gift, Leaf, School, Sparkles, UsersRound } from "lucide-react";
+import { Building2, Camera, Code2, Gift, Leaf, School, Sparkles, UsersRound } from "lucide-react";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { Splash } from "@/components/Splash";
 import { DemoPlacePicker } from "@/components/DemoPlacePicker";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDemo } from "@/contexts/DemoContext";
 import { useMyProfile } from "@/hooks/use-my-profile";
+import { NEW_IDEA, REPOSITORY } from "@/lib/repository";
 import { takeLoginStarted, takeNextPath } from "@/lib/storage";
 
 const STEPS = [
@@ -54,7 +55,7 @@ export default function Home() {
           <motion.div initial={{ y: 20 }} animate={{ y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
             <img src={`${import.meta.env.BASE_URL}images/logo-mark.webp`} alt="" className="w-20 h-20 md:w-28 md:h-28 rounded-3xl border-4 border-white shadow-xl rotate-3 mb-5" />
             <Link href="/build" data-testid="link-build" className="min-h-11 mb-2 flex w-fit items-center">
-              <span className="rounded-full bg-amber-300 text-amber-950 text-sm font-bold px-3.5 py-1.5">Under development: help us build it</span>
+              <span className="rounded-full bg-amber-300 text-amber-950 text-sm font-bold px-3.5 py-1.5">Developer? Help us build it</span>
             </Link>
             <h1 className="text-[clamp(3.4rem,17vw,8rem)] font-display font-black leading-[0.9]">
               Island<br /><span className="text-green-400">Cleaner</span>
@@ -129,6 +130,24 @@ export default function Home() {
             Trash collectors, recyclers, environmental groups, schools and local government can see open spots and register an organisation. Businesses that want to reward them are welcome too.
           </p>
           <Link href="/environment" data-testid="link-environment" className={buttonClass("primary", "md", "w-full sm:w-auto")}>See how it works for you</Link>
+        </div>
+      </section>
+
+      <section className="max-w-5xl mx-auto px-4 sm:px-6 pb-14" data-testid="section-developers">
+        <div className="rounded-[2rem] border-[3px] border-dashed border-amber-300 bg-amber-50 text-amber-950 p-6 md:p-12">
+          <Code2 size={34} className="mb-4" />
+          <p className="text-sm font-bold mb-1">Under development</p>
+          <h2 className="text-3xl md:text-4xl font-display font-black leading-tight max-w-[20ch]">Developer? Build it with us, just for the fun of it.</h2>
+          <p className="mt-3 mb-6 max-w-[55ch] leading-relaxed">
+            Make your own copy on GitHub, build a feature you would like to see and send it back to share it. Or simply say hello and we create something together.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <Link href="/build" data-testid="link-how-to-build" className={buttonClass("primary", "md", "w-full sm:w-auto")}>How to join in</Link>
+            <a href={REPOSITORY} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "md", "w-full sm:w-auto")}>Open on GitHub</a>
+          </div>
+          <a href={NEW_IDEA} target="_blank" rel="noopener noreferrer" className="min-h-11 mt-2 inline-flex items-center text-sm font-bold underline">
+            Say hello or share an idea
+          </a>
         </div>
       </section>
 

@@ -1,8 +1,7 @@
 import { Link } from "wouter";
 import { Bug, Code2, Github, Lightbulb, Sparkles, type LucideIcon } from "lucide-react";
 import { buttonClass } from "@/components/ui/Button";
-
-const REPOSITORY = "https://github.com/Artum-founder/Island-Cleaner";
+import { NEW_IDEA, REPOSITORY } from "@/lib/repository";
 
 const WAYS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Sparkles, title: "Use it and clean", text: "Report a spot, clean one, confirm someone else's work. No coding needed." },
@@ -12,10 +11,10 @@ const WAYS: { icon: LucideIcon; title: string; text: string }[] = [
 ];
 
 const STEPS = [
-  "Open the project on GitHub and read the front page.",
-  "Pick something from the roadmap, or bring your own idea.",
-  "Make your own branch or copy and build it.",
-  "Send it back as a pull request. Experiments are welcome too.",
+  { title: "Get your own copy", text: "Open the project on GitHub and press Fork. You need a free GitHub account." },
+  { title: "Run it", text: "Follow the guide. The demo needs no database." },
+  { title: "Build your feature", text: "Make a new branch. Pick something from the roadmap or invent your own, alone or with an AI agent." },
+  { title: "Share it", text: "Open a pull request to send it back, and we look at it together. Experiments are welcome." },
 ];
 
 export default function BuildPage() {
@@ -41,15 +40,22 @@ export default function BuildPage() {
         </ul>
 
         <div className="mt-12 rounded-3xl bg-emerald-950 text-white p-6">
-          <h2 className="text-2xl font-display font-black mb-4">Help build the app</h2>
+          <h2 className="text-2xl font-display font-black mb-4">Build your own feature</h2>
           <ol className="list-decimal pl-5 space-y-2 text-white/85 leading-relaxed">
-            {STEPS.map((step) => <li key={step}>{step}</li>)}
+            {STEPS.map((step) => <li key={step.title}><strong className="text-white">{step.title}.</strong> {step.text}</li>)}
           </ol>
           <a href={REPOSITORY} target="_blank" rel="noopener noreferrer" data-testid="link-github" className={buttonClass("primary", "lg", "w-full gap-2 mt-6")}>
             <Github size={20} /> Open on GitHub
           </a>
-          <p className="text-sm text-white/70 mt-3">Run your own version if you like, even to earn money. The licence (AGPL) asks that you share your code. To say hello first, open an idea on GitHub.</p>
+          <a href={`${REPOSITORY}/blob/master/docs/RUN-LOCALLY.md`} target="_blank" rel="noopener noreferrer" data-testid="link-run-guide" className={buttonClass("outline", "md", "w-full mt-2.5 bg-white/15 border-white/35 text-white hover:bg-white/25")}>
+            Read the run guide
+          </a>
+          <p className="text-sm text-white/70 mt-3">Run your own version if you like, even to earn money. The licence (AGPL) asks that you share your code.</p>
         </div>
+
+        <h2 className="text-3xl font-display font-black mt-12 mb-3">Co-create for the fun of it</h2>
+        <p className="text-muted-foreground leading-relaxed">No plan needed. Say hello, tell us what you would enjoy making, and we take it from there.</p>
+        <a href={NEW_IDEA} target="_blank" rel="noopener noreferrer" data-testid="link-new-idea" className={buttonClass("primary", "md", "w-full mt-4")}>Say hello on GitHub</a>
 
         <Link href="/map" className={buttonClass("outline", "md", "w-full mt-6")}>See the trash map</Link>
       </article>
