@@ -48,7 +48,7 @@ export default function BuildPage() {
           <a href={REPOSITORY} target="_blank" rel="noopener noreferrer" data-testid="link-github" className={buttonClass("primary", "lg", "w-full gap-2 mt-6")}>
             <Github size={20} /> Open on GitHub
           </a>
-          <p className="text-sm text-white/70 mt-3">If GitHub says the page was not found, the project is still invite-only. Ask us for an invitation.</p>
+          <p className="text-sm text-white/70 mt-3">Want to say hello first? Open an idea on GitHub. You need a free GitHub account.</p>
         </div>
 
         <Link href="/map" className={buttonClass("outline", "md", "w-full mt-6")}>See the trash map</Link>
