@@ -24,7 +24,6 @@ Nothing here is promised. **Good first task** means small and safe to try.
 | Setup on a new Supabase project | Steps written, not yet tried | Yes: try them and fix the steps |
 | Running outside Replit | Needs an `/api` proxy. None is included | Yes |
 | About page contact address | To confirm that it receives mail | No |
-| Licence | Not chosen. `package.json` says "MIT" but there is no licence file. To confirm | No |
 
 ## Open ideas
 

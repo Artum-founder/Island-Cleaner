@@ -34,6 +34,6 @@ Experiments are welcome, even if they are never merged.
 
 ## Licence
 
-No licence has been chosen yet (to confirm). Ask the owner before you reuse the code elsewhere.
+The code is under the [MIT licence](LICENSE). You may reuse it, also commercially, if you keep the licence notice.
 
 **Next:** [AGENTS.md](AGENTS.md)
