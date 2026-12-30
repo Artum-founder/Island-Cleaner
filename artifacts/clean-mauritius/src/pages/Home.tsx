@@ -53,6 +53,9 @@ export default function Home() {
         >
           <motion.div initial={{ y: 20 }} animate={{ y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
             <img src={`${import.meta.env.BASE_URL}images/logo-mark.webp`} alt="" className="w-20 h-20 md:w-28 md:h-28 rounded-3xl border-4 border-white shadow-xl rotate-3 mb-5" />
+            <Link href="/build" data-testid="link-build" className="min-h-11 mb-2 flex w-fit items-center">
+              <span className="rounded-full bg-amber-300 text-amber-950 text-sm font-bold px-3.5 py-1.5">Under development: help us build it</span>
+            </Link>
             <h1 className="text-[clamp(3.4rem,17vw,8rem)] font-display font-black leading-[0.9]">
               Island<br /><span className="text-green-400">Cleaner</span>
             </h1>
@@ -134,6 +137,7 @@ export default function Home() {
           <p className="font-display font-extrabold text-green-700">Island Cleaner</p>
           <nav className="flex gap-5 font-bold text-muted-foreground">
             <Link href="/about" className="min-h-11 flex items-center">About</Link>
+            <Link href="/build" className="min-h-11 flex items-center">Help build</Link>
             <Link href="/environment" className="min-h-11 flex items-center">Organisations</Link>
             <button onClick={playing ? enter : login} className="min-h-11">{playing ? "Open app" : "Sign in"}</button>
           </nav>

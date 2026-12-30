@@ -12,6 +12,7 @@ import ProfilePage from "@/pages/ProfilePage";
 import LeaderboardPage from "@/pages/LeaderboardPage";
 import TeamsPage from "@/pages/TeamsPage";
 import AboutPage from "@/pages/AboutPage";
+import BuildPage from "@/pages/BuildPage";
 import VerifyPage from "@/pages/VerifyPage";
 import WelcomePage from "@/pages/WelcomePage";
 import SignInPage from "@/pages/SignInPage";
@@ -97,6 +98,7 @@ function Router() {
       <Route path="/signin" component={SignInPage} />
       <Route path="/welcome"><WelcomeRoute /></Route>
       <Route path="/about"><OpenRoute><AboutPage /></OpenRoute></Route>
+      <Route path="/build"><OpenRoute><BuildPage /></OpenRoute></Route>
       <Route path="/environment"><OpenRoute><EnvironmentPage /></OpenRoute></Route>
       <Route path="/map"><MapRoute /></Route>
       <Route path="/report"><ProtectedRoute><ReportPage /></ProtectedRoute></Route>

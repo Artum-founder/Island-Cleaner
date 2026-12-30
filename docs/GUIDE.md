@@ -24,6 +24,7 @@ Short paths below: `web/` means `artifacts/clean-mauritius/src/`, `api/` means `
 | My organisation | `/partner` | Signed in or demo | Register, QR code and poster, rewards, members | `web/pages/PartnerPage.tsx`, `api/routes/partners.ts` |
 | Invite | `/join/:code` | Anyone | The page a QR code opens | `web/pages/JoinPage.tsx` |
 | For organisations | `/environment` | Anyone | Live numbers, urgent open spots, partner list | `web/pages/EnvironmentPage.tsx` |
+| Help build | `/build` | Anyone | Why the project exists, ways to help, GitHub link | `web/pages/BuildPage.tsx` |
 | About | `/about` | Anyone | Story and how it works | `web/pages/AboutPage.tsx` |
 | Admin | `/admin` | Admins | Approve organisations, see people, remove reports | `web/pages/AdminPage.tsx`, `api/routes/admin.ts` |
 

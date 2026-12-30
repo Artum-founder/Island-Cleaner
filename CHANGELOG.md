@@ -4,6 +4,11 @@
 
 Dates come from git. Add new entries at the top.
 
+## 30 December 2026: Help wanted page
+
+- A new page at `/build`: under development, why the project exists, and how to help.
+- Linked from the start screen.
+
 ## 29 December 2026: Ready to share
 
 - Added these documents and GitHub templates.
