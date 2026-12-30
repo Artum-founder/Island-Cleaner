@@ -32,7 +32,7 @@ Dates come from git. Add new entries at the top.
 
 - Sign-in changed from Replit accounts to emailed codes.
 - Database and photos moved to Supabase. Admin by email.
-- Why: so the app can later move into another Supabase app, or stay on its own.
+- Why: so the app can later move into another app, or stay on its own.
 - Commits: [`03131b2`](https://github.com/Artum-founder/Island-Cleaner/commit/03131b2d1ba1e5c22e4cf67a643a1a162e522c16), [`e86d5f3`](https://github.com/Artum-founder/Island-Cleaner/commit/e86d5f3960229a3a0650f7b365164df70c53064a), [`12f665a`](https://github.com/Artum-founder/Island-Cleaner/commit/12f665abf32dc9caa86c9c58c5770845dd7404de)
 
 ## 27 December 2026: Island Cleaner for the whole world
